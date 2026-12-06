@@ -26,6 +26,7 @@ Commands:
   scan         Run the safe local security scan
   demo         Feed synthetic demonstration signals
   signal       Send a normalized security signal
+  license      Show or install a SYSWATCH license (status|install <file>|show)
   version      Show installed SYSWATCH version/ref
   doctor       Run local installation diagnostics
   uninstall    Remove SYSWATCH
@@ -146,6 +147,11 @@ case "${1:-help}" in
     shift
     [[ $# -ge 1 ]] || { echo "SYSWATCH: signal type required." >&2; usage >&2; exit 2; }
     run_signal_bridge "$@"
+    ;;
+  license)
+    require_cmd python3
+    shift
+    exec python3 "$ROOT/syswatch/api/cli.py" license "$@"
     ;;
   version)
     if [[ -f "$ROOT/VERSION" ]]; then

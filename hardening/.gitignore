@@ -1,0 +1,6 @@
+# Never commit signing secrets or build output
+keys/
+*.seed
+dist/
+build/
+*.license.key

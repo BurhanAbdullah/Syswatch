@@ -84,3 +84,42 @@ jobs:
           } finally {
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
           }
+
+      - name: Sign the executable (Authenticode) when a certificate is configured
+        shell: pwsh
+        env:
+          WINDOWS_CODESIGN_PFX_BASE64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          WINDOWS_CODESIGN_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:WINDOWS_CODESIGN_PFX_BASE64)) {
+            Write-Host 'No code-signing certificate configured. Shipping an unsigned build.'
+            Write-Host 'Unsigned Windows builds trigger SmartScreen and antivirus warnings for end users.'
+            Write-Host 'Add the WINDOWS_CODESIGN_PFX_BASE64 and WINDOWS_CODESIGN_PASSWORD secrets to sign.'
+            exit 0
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'syswatch-codesign.pfx'
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_CODESIGN_PFX_BASE64))
+          $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          & $signtool sign /f $pfxPath /p $env:WINDOWS_CODESIGN_PASSWORD `
+            /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
+            (Join-Path $PWD 'dist\syswatch.exe')
+          Remove-Item $pfxPath -Force
+          & $signtool verify /pa (Join-Path $PWD 'dist\syswatch.exe')
+
+      - name: Publish executable checksum
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'dist\syswatch.exe'
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  syswatch.exe" | Out-File -FilePath (Join-Path $PWD 'dist\syswatch.exe.sha256') -Encoding ascii
+          Write-Host "SYSWATCH Windows executable SHA256: $hash"
+
+      - name: Upload the Windows executable artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: syswatch-windows-exe-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            dist/syswatch.exe
+            dist/syswatch.exe.sha256

@@ -44,5 +44,14 @@ bundle_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])
 server.WEB = bundle_root / "web"
 
 if __name__ == "__main__":
+    # Run the same startup hardening checks as the Linux service, with a safe
+    # fallback so a packaging gap never stops the Windows console from running.
+    try:
+        import startup as _startup
+        _startup.run_startup_checks(bundle_root)
+    except SystemExit:
+        raise
+    except Exception as exc:
+        print(f"[SYSWATCH] startup checks unavailable: {exc}")
     print(f"SYSWATCH Windows dashboard: http://{server.HOST}:{server.PORT}")
     server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler).serve_forever()
