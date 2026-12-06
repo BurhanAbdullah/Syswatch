@@ -21,12 +21,9 @@ except ImportError:  # pragma: no cover - flat sys.path style
     _sys.path.insert(0, str(Path(__file__).resolve().parent))
     import manifest as _m  # type: ignore
 
-try:
-    from .. licensing import _ed25519_pure as _ed  # type: ignore
-except Exception:  # pragma: no cover
-    import sys as _sys
-    _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "licensing"))
-    import _ed25519_pure as _ed  # type: ignore
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "licensing"))
+import _ed25519_pure as _ed  # type: ignore
 
 # Replaced by `hardening/gen_manifest.py keygen`. Zero means "not provisioned",
 # in which case verification is reported as unconfigured rather than failing
