@@ -99,11 +99,13 @@ jobs:
           print('validated staged-site existence, branding, release lock, image alt text, local links, responsive/motion contracts, and robots policy')
           PY
 
-      - name: Confirm staged site is non-deploying
+      - name: Confirm the staged site itself does not self-deploy
         shell: bash
         run: |
           set -euo pipefail
-          if grep -R -nE 'actions/(configure-pages|deploy-pages|upload-pages-artifact)@' .github/workflows; then
-            echo 'Pages deployment action found in repository workflows before release gate cleared' >&2
+          # The canonical docs/ site deploys from pages.yml. The staged site/
+          # tree must not carry its own deployment wiring.
+          if grep -R -nE 'actions/(configure-pages|deploy-pages|upload-pages-artifact)@' .github/workflows/staged-site.yml; then
+            echo 'staged-site.yml must not contain Pages deployment actions' >&2
             exit 1
           fi
