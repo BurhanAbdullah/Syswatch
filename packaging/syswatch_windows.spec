@@ -6,7 +6,12 @@ ROOT = Path(SPEC).resolve().parents[1]
 
 a = Analysis(
     [str(ROOT / "syswatch" / "windows_app.py")],
-    pathex=[str(ROOT)],
+    pathex=[
+        str(ROOT),
+        str(ROOT / "syswatch" / "agent"),
+        str(ROOT / "syswatch" / "licensing"),
+        str(ROOT / "syswatch" / "integrity"),
+    ],
     binaries=[],
     datas=[(str(ROOT / "web"), "web")],
     hiddenimports=[
@@ -18,6 +23,12 @@ a = Analysis(
         "syswatch.agent.filesystem_behavior",
         "syswatch.agent.prediction_engine",
         "syswatch.agent.policy_engine",
+        # Hardening layer (flat module names, matching the runtime imports).
+        "_ed25519_pure",
+        "license",
+        "manifest",
+        "verify",
+        "startup",
     ],
     hookspath=[],
     hooksconfig={},

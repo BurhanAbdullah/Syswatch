@@ -29,12 +29,58 @@ def run_scan() -> int:
     return proc.returncode
 
 
+def _load_licensing():
+    sys.path.insert(0, str(ROOT / "syswatch" / "licensing"))
+    import license as lic  # type: ignore
+    return lic
+
+
+def run_license(argv: list[str]) -> int:
+    lic = _load_licensing()
+    action = argv[0] if argv else "status"
+
+    if action in {"status", "show"}:
+        result = lic.current_license(refresh=True)
+        print(json.dumps(result.summary(), indent=2))
+        return 0 if result.valid or result.edition == lic.COMMUNITY else 2
+
+    if action == "install":
+        if len(argv) < 2:
+            print("Usage: syswatch license install <path-to-license.key>", file=sys.stderr)
+            return 2
+        src = Path(argv[1])
+        if not src.is_file():
+            print(f"License file not found: {src}", file=sys.stderr)
+            return 2
+        token = src.read_text(encoding="utf-8")
+        checked = lic.parse_token(token)
+        if not checked.valid:
+            print(f"Refusing to install an invalid license: {checked.reason}", file=sys.stderr)
+            return 2
+        target = Path(os.environ.get("SYSWATCH_LICENSE_FILE", "/etc/syswatch/license.key"))
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(token if token.endswith("\n") else token + "\n", encoding="utf-8")
+            os.chmod(target, 0o644)
+        except OSError as exc:
+            print(f"Could not write license to {target}: {exc}", file=sys.stderr)
+            print("Try again with sudo, or set SYSWATCH_LICENSE_FILE to a writable path.", file=sys.stderr)
+            return 1
+        print(json.dumps({"installed": str(target), **checked.summary()}, indent=2))
+        return 0
+
+    print("Usage: syswatch license <status|install <file>|show>", file=sys.stderr)
+    return 2
+
+
 def main(argv: list[str]) -> int:
     command = argv[0] if argv else "help"
     if command == "scan":
         return run_scan()
+    if command == "license":
+        return run_license(argv[1:])
     if command in {"help", "-h", "--help"}:
-        print("Usage: syswatch <start|stop|restart|status|health|dashboard|open|logs|scan|demo|signal|version|doctor|uninstall>")
+        print("Usage: syswatch <start|stop|restart|status|health|dashboard|open|logs|scan|demo|signal|license|version|doctor|uninstall>")
         return 0
     print(f"Unknown internal command: {command}", file=sys.stderr)
     return 2

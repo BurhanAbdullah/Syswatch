@@ -33,6 +33,17 @@ try:
 except Exception:
     policy_evaluate = None
 
+sys.path.insert(0, str(ROOT / 'syswatch' / 'integrity'))
+sys.path.insert(0, str(ROOT / 'syswatch' / 'licensing'))
+try:
+    import verify as integrity_verify
+except Exception:
+    integrity_verify = None
+try:
+    import license as license_mod
+except Exception:
+    license_mod = None
+
 HOST = os.environ.get('SYSWATCH_HOST', '127.0.0.1')
 PORT = int(os.environ.get('SYSWATCH_PORT', '8080'))
 LOOPBACK_HOSTS = {'127.0.0.1', 'localhost', '[::1]'}
@@ -366,6 +377,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(baseline_observe(metrics()))
         if path == '/api/agent':
             return self.send_json(agent_summary())
+        if path == '/api/integrity':
+            if integrity_verify is None:
+                return self.send_json({'status': 'unavailable'})
+            return self.send_json(integrity_verify.verify(ROOT).to_dict())
+        if path == '/api/license':
+            if license_mod is None:
+                return self.send_json({'edition': 'unknown'})
+            return self.send_json(license_mod.current_license().summary())
         if path == '/api/scan':
             self.send_response(405)
             self.send_header('Allow', 'POST')
@@ -390,5 +409,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    try:
+        sys.path.insert(0, str(ROOT / 'syswatch' / 'integrity'))
+        import startup as _startup
+        _startup.run_startup_checks(ROOT)
+    except SystemExit:
+        raise
+    except Exception as exc:
+        print(f'[SYSWATCH] startup checks unavailable: {exc}')
     print(f'SYSWATCH PRO dashboard: http://{HOST}:{PORT}')
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

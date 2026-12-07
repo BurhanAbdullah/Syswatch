@@ -1,0 +1,33 @@
+# Release signing steps for SYSWATCH.
+#
+# Merge these steps into .github/workflows/release.yml, AFTER the Debian
+# package and its checksum are built and BEFORE the GitHub release is
+# published. They add an offline GPG signature on top of the existing
+# reproducible build and SLSA provenance.
+#
+# Required repository secrets:
+#   GPG_PRIVATE_KEY  - ASCII-armored private signing key (export once, store as secret)
+#   GPG_KEY_ID       - the signing key fingerprint
+#
+# Publish the matching PUBLIC key on the project site so users can verify.
+
+      - name: Import GPG signing key
+        run: |
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --batch --import
+          gpg --list-secret-keys
+
+      - name: Sign release artifacts
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          # Point this at the directory holding the built .deb artifact.
+          bash hardening/sign_release.sh dist/
+
+      - name: Attach signatures to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.deb
+            dist/SHA256SUMS
+            dist/SHA256SUMS.asc
+            dist/SHA256SUMS.clearsigned

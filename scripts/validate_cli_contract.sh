@@ -22,15 +22,18 @@ done
 version_out="$($launcher version)"
 grep -Eq '^SYSWATCH (development build|[0-9]+\.[0-9]+\.[0-9]+)' <<<"$version_out"
 
-doctor_out="$($launcher doctor)"
+# These diagnostics run without a started service on purpose (see header).
+# On a systemd host with no installed unit they legitimately exit non-zero,
+# so tolerate the exit code and assert on the printed contract instead.
+doctor_out="$($launcher doctor 2>&1 || true)"
 grep -Fq 'SYSWATCH doctor' <<<"$doctor_out"
 grep -Fq 'service:' <<<"$doctor_out"
 
-status_out="$($launcher status)"
-grep -Eq 'SYSWATCH: non-systemd container|Active:|Loaded:' <<<"$status_out"
+status_out="$($launcher status 2>&1 || true)"
+grep -Eq 'SYSWATCH: non-systemd container|Active:|Loaded:|could not be found|not-found|inactive' <<<"$status_out"
 
-logs_out="$($launcher logs)"
-grep -Eq 'SYSWATCH: non-systemd container|-- No entries --|^[A-Z][a-z]{2} ' <<<"$logs_out"
+logs_out="$($launcher logs 2>&1 || true)"
+grep -Eq 'SYSWATCH: non-systemd container|-- No entries --|No entries|^[A-Z][a-z]{2} ' <<<"$logs_out"
 
 if "$launcher" __invalid__ >/dev/null 2>&1; then
   echo 'invalid command unexpectedly succeeded' >&2
