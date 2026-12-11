@@ -344,6 +344,47 @@ def policy_evidence():
     return policy_evaluate(evidence[:256])
 
 
+API_TOKEN_MIN_CHARS = 32
+_api_token_cache = {}
+
+
+def load_api_token(path):
+    """Read an API bearer token file. Fails closed on weak, unsafe or unreadable files."""
+    import stat as _stat
+    token_path = Path(path)
+    if token_path.is_symlink():
+        raise ValueError('API token file must not be a symlink')
+    st = token_path.stat()
+    if os.name != 'nt' and st.st_mode & 0o037:
+        raise ValueError('API token file must not be writable by group or accessible to other users')
+    if not _stat.S_ISREG(st.st_mode) or st.st_size > 4096:
+        raise ValueError('API token file must be a small regular file')
+    token = token_path.read_text(encoding='utf-8').strip()
+    if len(token) < API_TOKEN_MIN_CHARS or any(c.isspace() for c in token):
+        raise ValueError(f'API token must be at least {API_TOKEN_MIN_CHARS} non-whitespace characters')
+    return token
+
+
+def api_token():
+    """Configured token, None when authentication is off. Raises if configured but invalid."""
+    path = os.environ.get('SYSWATCH_API_TOKEN_FILE', '').strip()
+    if not path:
+        return None
+    if path not in _api_token_cache:
+        _api_token_cache[path] = load_api_token(path)
+    return _api_token_cache[path]
+
+
+def validate_auth():
+    """Startup check: a configured but broken token file stops the service (fail closed)."""
+    try:
+        token = api_token()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f'SYSWATCH: SYSWATCH_API_TOKEN_FILE is unusable: {exc}')
+    if token:
+        print('[SYSWATCH] API token authentication enabled for /api/* (health check excluded)')
+
+
 def crypto_status():
     """Read-only cryptography status: provider, algorithms, key ids. Never key material."""
     try:
@@ -391,6 +432,32 @@ class Handler(BaseHTTPRequestHandler):
     def trusted(self):
         return host_is_local(self.headers.get('Host')) and origin_is_local(self.headers.get('Origin'))
 
+    def authorized(self, path):
+        """Opt-in bearer-token check for API routes (SYSWATCH_API_TOKEN_FILE)."""
+        if path == '/api/health' or not path.startswith('/api/'):
+            return True
+        try:
+            token = api_token()
+        except (OSError, ValueError):
+            return False  # configured but unusable: fail closed
+        if token is None:
+            return True
+        import hmac
+        header = self.headers.get('Authorization', '')
+        supplied = header[7:].strip() if header[:7].lower() == 'bearer ' else ''
+        return hmac.compare_digest(supplied.encode(), token.encode())
+
+    def deny_unauthorized(self):
+        body = json.dumps({'ok': False, 'error': 'authentication required'}).encode()
+        self.send_response(401)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('WWW-Authenticate', 'Bearer realm="syswatch"')
+        self.send_header('Cache-Control', 'no-store')
+        self.security_headers()
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def send_json(self, payload, status=200):
         body = json.dumps(payload).encode()
         self.send_response(status)
@@ -431,6 +498,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.trusted():
             return self.send_json({'ok': False, 'error': 'untrusted host or origin'}, 403)
         path = urlparse(self.path).path
+        if not self.authorized(path):
+            return self.deny_unauthorized()
         if path == '/api/health':
             return self.send_json({'ok': True, 'service': 'syswatch', 'agent': 'online'})
         if path == '/api/metrics':
@@ -485,6 +554,8 @@ class Handler(BaseHTTPRequestHandler):
     def _do_post(self):
         if not self.trusted():
             return self.send_json({'ok': False, 'error': 'untrusted host or origin'}, 403)
+        if not self.authorized(urlparse(self.path).path):
+            return self.deny_unauthorized()
         if urlparse(self.path).path == '/api/scan':
             return self.send_json(run_scan())
         self.send_error(404)
@@ -503,5 +574,6 @@ if __name__ == '__main__':
     except Exception as exc:
         print(f'[SYSWATCH] startup checks unavailable: {exc}')
     validate_bind(HOST, PORT)
+    validate_auth()
     print(f'SYSWATCH PRO dashboard: http://{HOST}:{PORT}')
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

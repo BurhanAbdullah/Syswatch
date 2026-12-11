@@ -50,6 +50,7 @@ def run(daemon: bool) -> int:
     except Exception as exc:
         print(f"[SYSWATCH] startup checks unavailable: {exc}", flush=True)
     server.validate_bind(server.HOST, server.PORT)
+    server.validate_auth()
     httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
 
     def stop(_signum, _frame):

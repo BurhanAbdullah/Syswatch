@@ -281,3 +281,19 @@ def test_api_handler_errors_return_500_and_agent_errors_fail_closed(tmp_path, mo
         assert any("ZeroDivisionError" in line for line in logs)
     finally:
         httpd.shutdown()
+
+
+# --- SW-2026-007: protected-state key can live outside the state directory ----
+
+def test_protected_state_key_outside_state_directory(tmp_path):
+    from protected_state_store import ProtectedStateStore  # type: ignore
+    store = ProtectedStateStore(tmp_path / "state", key_directory=tmp_path / "keys")
+    store.save({"v": 1})
+    assert not (tmp_path / "state" / "state.key").exists()
+    assert (tmp_path / "keys" / "state.key").exists()
+    assert ProtectedStateStore(tmp_path / "state", key_directory=tmp_path / "keys").load() == {"v": 1}
+    assert ProtectedStateStore(tmp_path / "state", key_directory=tmp_path / "keys").check()["integrity"] == "PASS"
+    with pytest.raises(ValueError):  # a copy of the state directory alone cannot be verified
+        ProtectedStateStore(tmp_path / "state").load()
+    with pytest.raises(ValueError):
+        ProtectedStateStore(tmp_path / "state", key_directory=tmp_path / "state" / "keys")

@@ -89,6 +89,7 @@ def run_console() -> int:
     server, _ = _load_server(service=False)
     _startup_checks()
     server.validate_bind(server.HOST, server.PORT)
+    server.validate_auth()
     print(f"SYSWATCH Windows dashboard: http://{server.HOST}:{server.PORT}")
     server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler).serve_forever()
     return 0
@@ -104,6 +105,7 @@ def run_service() -> int:
         server.Handler.log_message = lambda self, fmt, *args: logger.info(fmt % args)
         _startup_checks()
         server.validate_bind(server.HOST, server.PORT)
+        server.validate_auth()
         httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
         holder["httpd"] = httpd
         logger.info("SYSWATCH service %s listening on %s:%s", _version(), server.HOST, server.PORT)

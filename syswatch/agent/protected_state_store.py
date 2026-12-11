@@ -19,9 +19,17 @@ MAX_STATE_FILE_BYTES = MAX_PAYLOAD_BYTES + 512
 class ProtectedStateStore:
     """Persist one bounded integrity-protected state object locally."""
 
-    def __init__(self, directory: Path, *, key_name: str = "state.key", state_name: str = "state.json") -> None:
+    def __init__(self, directory: Path, *, key_name: str = "state.key", state_name: str = "state.json",
+                 key_directory: Path | None = None) -> None:
+        """``key_directory`` keeps the HMAC key outside the state directory (audit SW-2026-007), so a
+        copy of the state directory does not carry the key that authenticates it. The default keeps the
+        original co-located layout for compatibility."""
         self.directory = Path(directory)
-        self.key_path = self.directory / key_name
+        self.key_directory = Path(key_directory) if key_directory is not None else self.directory
+        if self.key_directory.resolve() != self.directory.resolve() and \
+                self.directory.resolve() in self.key_directory.resolve().parents:
+            raise ValueError("protected state key directory must not be inside the state directory")
+        self.key_path = self.key_directory / key_name
         self.state_path = self.directory / state_name
 
     def _ensure_directory(self) -> None:
@@ -42,13 +50,22 @@ class ProtectedStateStore:
             raise ValueError("protected state key has invalid length")
         return key
 
+    def _ensure_key_directory(self) -> None:
+        if self.key_directory == self.directory:
+            return self._ensure_directory()
+        if self.key_directory.is_symlink():
+            raise ValueError("protected state key directory must not be a symlink")
+        self.key_directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(self.key_directory, 0o700)
+
     def _load_or_create_key(self) -> bytes:
         self._ensure_directory()
+        self._ensure_key_directory()
         try:
             return self._read_existing_key()
         except FileNotFoundError:
             key = secrets.token_bytes(KEY_BYTES)
-            fd, temp_name = tempfile.mkstemp(prefix=".key-", dir=self.directory, text=False)
+            fd, temp_name = tempfile.mkstemp(prefix=".key-", dir=self.key_directory, text=False)
             temp_path = Path(temp_name)
             try:
                 os.fchmod(fd, 0o600)

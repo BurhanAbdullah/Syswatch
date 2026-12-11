@@ -27,6 +27,7 @@ Commands:
   demo         Feed synthetic demonstration signals
   signal       Send a normalized security signal
   license      Show or install a SYSWATCH license (status|install <file>|show)
+  token        Create an API bearer token file (token create <file> [--group]); enable with SYSWATCH_API_TOKEN_FILE
   crypto       Encryption, key management and post-quantum tools (status|selftest|keys|backup|identity|seal|open|sign|verify)
   version      Show installed SYSWATCH version/ref
   doctor       Run read-only installation diagnostics (--json, --check-api, --output FILE)
@@ -58,12 +59,20 @@ run_signal_bridge() {
     mkdir -p "$state_dir"
   fi
   export SYSWATCH_STATE_DIR="$state_dir"
+  # Opt-in Linux crypto provider (scripts/linux_crypto.sh): use the same interpreter and
+  # encryption settings as the service so encrypted state stays readable and writable.
+  if [[ "$state_dir" == "$SYSTEM_STATE_DIR" && -r /etc/syswatch/crypto.env ]]; then
+    set -a; . /etc/syswatch/crypto.env; set +a
+  fi
   # Audit finding SW-2026-004: when run via sudo, write evidence as the
   # service account. Root-owned state files would otherwise lock the
   # unprivileged service out of its own state directory.
   if [[ "$(id -u)" -eq 0 ]] && getent passwd syswatch >/dev/null 2>&1; then
     if command -v runuser >/dev/null 2>&1; then
-      exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$state_dir" "$ROOT/syswatch/agents/feed_signal.sh" "$@"
+      exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$state_dir" SYSWATCH_PYTHON="${SYSWATCH_PYTHON:-python3}" \
+        SYSWATCH_STATE_ENCRYPTION="${SYSWATCH_STATE_ENCRYPTION:-}" SYSWATCH_KEY_DIR="${SYSWATCH_KEY_DIR:-}" \
+        SYSWATCH_KEY_BACKEND="${SYSWATCH_KEY_BACKEND:-}" SYSWATCH_KEY_GROUP_READABLE="${SYSWATCH_KEY_GROUP_READABLE:-}" \
+        "$ROOT/syswatch/agents/feed_signal.sh" "$@"
     elif command -v setpriv >/dev/null 2>&1; then
       exec setpriv --reuid=syswatch --regid=syswatch --init-groups -- env SYSWATCH_STATE_DIR="$state_dir" "$ROOT/syswatch/agents/feed_signal.sh" "$@"
     fi
@@ -186,6 +195,11 @@ case "${1:-help}" in
     require_cmd python3
     shift
     exec python3 "$ROOT/syswatch/api/cli.py" crypto "$@"
+    ;;
+  token)
+    require_cmd python3
+    shift
+    exec python3 "$ROOT/syswatch/api/cli.py" token "$@"
     ;;
   uninstall)
     if [[ "$(id -u)" -ne 0 ]]; then

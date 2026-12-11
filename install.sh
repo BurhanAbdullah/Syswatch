@@ -216,9 +216,10 @@ cat > "$SIGNAL_BIN" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 export SYSWATCH_STATE_DIR="${SYSWATCH_STATE_DIR:-/var/lib/syswatch}"
+[ -r /etc/syswatch/crypto.env ] && { set -a; . /etc/syswatch/crypto.env; set +a; }
 # Drop to the service account when invoked as root (audit SW-2026-004).
 if [ "$(id -u)" -eq 0 ] && getent passwd syswatch >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
-  exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$SYSWATCH_STATE_DIR" /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
+  exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$SYSWATCH_STATE_DIR" SYSWATCH_PYTHON="${SYSWATCH_PYTHON:-python3}" SYSWATCH_STATE_ENCRYPTION="${SYSWATCH_STATE_ENCRYPTION:-}" SYSWATCH_KEY_DIR="${SYSWATCH_KEY_DIR:-}" SYSWATCH_KEY_BACKEND="${SYSWATCH_KEY_BACKEND:-}" SYSWATCH_KEY_GROUP_READABLE="${SYSWATCH_KEY_GROUP_READABLE:-}" /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
 fi
 exec /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
 EOF
@@ -275,9 +276,11 @@ for arg in "$@"; do
 done
 systemctl disable --now syswatch.service 2>/dev/null || true
 rm -f /etc/systemd/system/syswatch.service /usr/local/bin/syswatch /usr/local/bin/syswatch-signal
-rm -rf /opt/syswatch
+rm -f /etc/systemd/system/syswatch.service.d/50-syswatch-crypto.conf /etc/syswatch/crypto.env
+rmdir /etc/systemd/system/syswatch.service.d 2>/dev/null || true
+rm -rf /opt/syswatch /opt/syswatch-crypto
 if [[ "$PURGE_DATA" -eq 1 ]]; then
-  rm -rf /var/lib/syswatch
+  rm -rf /var/lib/syswatch /etc/syswatch/keys
   if getent passwd syswatch >/dev/null; then userdel syswatch 2>/dev/null || true; fi
   if getent group syswatch >/dev/null; then groupdel syswatch 2>/dev/null || true; fi
   echo "SYSWATCH application and local state removed."

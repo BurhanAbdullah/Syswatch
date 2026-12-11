@@ -19,6 +19,7 @@ APPDIR="$PAYLOAD/Library/Application Support/SYSWATCH"
 mkdir -p "$APPDIR" "$PAYLOAD/Library/LaunchDaemons"
 cp -R "$WORK/dist/syswatch" "$APPDIR/app"
 install -m 0755 installers/macos/uninstall.sh "$APPDIR/uninstall.sh"
+packaging/macos/sign_and_notarize.sh codesign-app "$APPDIR/app"
 install -m 0644 packaging/macos/com.syswatch.agent.plist "$PAYLOAD/Library/LaunchDaemons/com.syswatch.agent.plist"
 plutil -lint "$PAYLOAD/Library/LaunchDaemons/com.syswatch.agent.plist"
 chmod 0755 packaging/macos/scripts/preinstall packaging/macos/scripts/postinstall
@@ -41,5 +42,6 @@ XML
 mkdir -p dist
 OUT="dist/SYSWATCH-macOS-$ARCH.pkg"
 productbuild --distribution "$WORK/distribution.xml" --package-path "$WORK" "$OUT"
+packaging/macos/sign_and_notarize.sh sign-pkg "$OUT"
 shasum -a 256 "$OUT" | tee "$OUT.sha256"
-echo "Built UNSIGNED $OUT"
+echo "Built $OUT"

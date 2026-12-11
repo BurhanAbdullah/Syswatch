@@ -79,6 +79,27 @@ def run_license(argv: list[str]) -> int:
     return 2
 
 
+def run_token(argv: list[str]) -> int:
+    """syswatch token create <file> [--group]: write a random API bearer token (never printed)."""
+    import secrets
+    if len(argv) < 2 or argv[0] != "create" or (len(argv) > 2 and argv[2:] != ["--group"]):
+        print("usage: syswatch token create <file> [--group]", file=sys.stderr)
+        return 2
+    mode = 0o640 if "--group" in argv else 0o600
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(argv[1], flags, mode)
+    except FileExistsError:
+        print(f"SYSWATCH: refusing to overwrite {argv[1]}", file=sys.stderr)
+        return 1
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(secrets.token_urlsafe(32) + "\n")
+    if os.name != "nt":
+        os.chmod(argv[1], mode)
+    print(f"API token written to {argv[1]} (mode {oct(mode)}); set SYSWATCH_API_TOKEN_FILE to enable authentication.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     command = argv[0] if argv else "help"
     if command == "scan":
@@ -87,6 +108,8 @@ def main(argv: list[str]) -> int:
         return run_doctor(argv[1:])
     if command == "license":
         return run_license(argv[1:])
+    if command == "token":
+        return run_token(argv[1:])
     if command == "crypto":
         try:
             from syswatch.security.cli import main as run_crypto
@@ -95,7 +118,7 @@ def main(argv: list[str]) -> int:
             return 1
         return run_crypto(argv[1:])
     if command in {"help", "-h", "--help"}:
-        print("Usage: syswatch <start|stop|restart|status|health|dashboard|open|logs|scan|demo|signal|license|crypto|version|doctor|uninstall>")
+        print("Usage: syswatch <start|stop|restart|status|health|dashboard|open|logs|scan|demo|signal|license|crypto|token|version|doctor|uninstall>")
         return 0
     print(f"Unknown internal command: {command}", file=sys.stderr)
     return 2
