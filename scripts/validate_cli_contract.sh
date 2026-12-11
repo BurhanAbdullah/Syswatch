@@ -29,6 +29,16 @@ doctor_out="$($launcher doctor 2>&1 || true)"
 grep -Fq 'SYSWATCH doctor' <<<"$doctor_out"
 grep -Fq 'service:' <<<"$doctor_out"
 
+doctor_json="$("$launcher" doctor --json 2>/dev/null || true)"
+python3 - "$doctor_json" <<'PY'
+import json
+import sys
+report = json.loads(sys.argv[1])
+assert report["diagnostic"] == "doctor"
+assert report["read_only"] is True
+assert "checks" in report and "critical_failures" in report
+PY
+
 status_out="$($launcher status 2>&1 || true)"
 grep -Eq 'SYSWATCH: non-systemd container|Active:|Loaded:|could not be found|not-found|inactive' <<<"$status_out"
 
