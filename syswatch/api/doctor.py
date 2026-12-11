@@ -77,12 +77,18 @@ def _api_status(url: str | None) -> dict[str, Any]:
         if parsed.scheme != "http" or not is_loopback or parsed.username or parsed.password:
             return _check("rejected", "health probe is restricted to unauthenticated HTTP on localhost/loopback")
         request = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(request, timeout=2) as response:
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        opener = urllib.request.build_opener(NoRedirect)
+        with opener.open(request, timeout=2) as response:
             payload = json.load(response)
             if response.status == 200 and payload == EXPECTED_HEALTH:
                 return _check("healthy", "exact SYSWATCH health contract verified")
             return _check("failed", "health endpoint returned an unexpected status or payload", critical=True)
-    except (OSError, urllib.error.URLError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError, UnicodeDecodeError) as exc:
         return _check("unavailable", f"health endpoint could not be verified: {exc}")
 
 
