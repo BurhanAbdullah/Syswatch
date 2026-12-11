@@ -414,6 +414,20 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        try:
+            return self._do_get()
+        except Exception as exc:  # never drop the connection silently; log and fail closed
+            return self._internal_error(exc)
+
+    def _internal_error(self, exc):
+        import traceback
+        self.log_message('handler error on %s: %s', self.path, traceback.format_exc().replace('\n', ' | '))
+        try:
+            return self.send_json({'ok': False, 'error': f'internal error: {type(exc).__name__}'}, 500)
+        except Exception:
+            return None
+
+    def _do_get(self):
         if not self.trusted():
             return self.send_json({'ok': False, 'error': 'untrusted host or origin'}, 403)
         path = urlparse(self.path).path
@@ -434,7 +448,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/baseline':
             return self.send_json(baseline_observe(metrics()))
         if path == '/api/agent':
-            return self.send_json(agent_summary())
+            try:
+                return self.send_json(agent_summary())
+            except Exception as exc:  # e.g. encrypted state that fails authentication: report, never overwrite
+                self.log_message('agent state unavailable: %s: %s', type(exc).__name__, exc)
+                return self.send_json({'score': 0, 'confidence': 0, 'level': 'UNKNOWN', 'chains': [], 'events': [],
+                                       'error': f'agent state unavailable: {type(exc).__name__}: {exc}'})
         if path == '/api/integrity':
             if integrity_verify is None:
                 return self.send_json({'status': 'unavailable'})
@@ -458,6 +477,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        try:
+            return self._do_post()
+        except Exception as exc:
+            return self._internal_error(exc)
+
+    def _do_post(self):
         if not self.trusted():
             return self.send_json({'ok': False, 'error': 'untrusted host or origin'}, 403)
         if urlparse(self.path).path == '/api/scan':

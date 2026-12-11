@@ -259,3 +259,25 @@ def test_baseline_save_ignores_planted_tmp_symlink(tmp_path):
     baseline.observe({"cpu": 1, "memory": 2, "disk": 3, "processes": 4, "ports": [], "load": {"1m": 0}})
     assert victim.read_text() == "original"
     assert json.loads(state.read_text())["samples"]
+
+
+def test_api_handler_errors_return_500_and_agent_errors_fail_closed(tmp_path, monkeypatch):
+    server = _server_module()
+    monkeypatch.setattr(server, "metrics", lambda: 1 / 0)
+    def broken():
+        raise RuntimeError("authentication failed")
+    monkeypatch.setattr(server, "agent_summary", broken)
+    logs = []
+    monkeypatch.setattr(server.Handler, "log_message", lambda self, fmt, *a: logs.append(fmt % a))
+    httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    try:
+        with pytest.raises(urllib.error.HTTPError) as err:
+            urllib.request.urlopen(base + "/api/metrics", timeout=5)
+        assert err.value.code == 500 and b"ZeroDivisionError" in err.value.read()
+        agent = json.loads(urllib.request.urlopen(base + "/api/agent", timeout=5).read())
+        assert agent["level"] == "UNKNOWN" and "authentication failed" in agent["error"]
+        assert any("ZeroDivisionError" in line for line in logs)
+    finally:
+        httpd.shutdown()

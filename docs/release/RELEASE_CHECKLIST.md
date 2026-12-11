@@ -1,0 +1,40 @@
+# Release Checklist
+
+Implementation and release approval are separate. Building a package does not approve it. Each gate below must be met **or reported as a blocker**; none may be bypassed.
+
+## 1. Source
+- [ ] Release commit is on `main`, reviewed, and tagged `vX.Y.Z`. The tag is signed (`git tag -s`), and the signature is verified by the release workflow
+- [ ] `git status` clean; built from a clean checkout in CI, never from a workstation
+
+## 2. Mandatory CI (all green on the tagged commit)
+- [ ] `SYSWATCH CI`, `validation`, `hardening`, `security supply chain` (pip-audit, SBOMs, bandit medium+ = 0, secret scan = 0)
+- [ ] `SYSWATCH platforms and cryptography`: crypto + adapter tests on Ubuntu/Windows/macOS; Linux full regression; **Windows installer lifecycle**; **macOS package lifecycle**
+- [ ] Linux Ubuntu 24.04 systemd lifecycle + deb reproducibility (existing `release.yml` gates)
+
+## 3. Artifacts
+| Platform | Artifact | Gate |
+|---|---|---|
+| Linux amd64 | `syswatch_<v>_amd64.deb` | existing release workflow |
+| Windows x64 | `SYSWATCH-Setup-x64.exe`, `SYSWATCH-Windows-x64.zip` | lifecycle green; **Authenticode signing** |
+| macOS arm64 | `SYSWATCH-macOS-arm64.pkg` | lifecycle green; **Developer ID Installer signing + notarization + stapling** |
+| macOS x86_64 | — | **Blocked**: no x86_64 wheel for pyca/cryptography 51.0.1 |
+
+For every artifact:
+- [ ] SHA-256 in `SHA256SUMS.txt`, re-verified after download from the release
+- [ ] CycloneDX SBOM (runtime dependencies)
+- [ ] Build provenance attestation (`actions/attest-build-provenance`) **after** lifecycle success
+- [ ] Release manifest mapping artifact → commit → workflow run id
+- [ ] Version, architecture, build id and supported OS versions stated in the release notes
+
+## 4. Signing (never with invented certificates)
+- [ ] Windows: Authenticode certificate held in a protected CI secret/HSM; `signtool verify /pa /v` passes
+- [ ] macOS: `productsign` with Developer ID Installer; `xcrun notarytool submit --wait` returns *Accepted*; `xcrun stapler staple`; `spctl -a -vv -t install` passes
+- [ ] If credentials are unavailable: publish nothing, or publish a **pre-release** labelled "UNSIGNED TEST BUILD" with the gate listed as open
+
+## 5. Release notes must state
+- [ ] Supported vs preview platforms; validated architectures; unsupported features
+- [ ] Cryptography actually implemented (`docs/security/POST_QUANTUM_CRYPTOGRAPHY.md`); no "quantum-proof"; no FIPS claim
+- [ ] Known limitations (Linux service has no crypto provider; scan is Linux-only and currently non-functional; no remote management; no API authentication)
+
+## 6. Approval
+- [ ] A maintainer other than the change author reviews the final audit report and approves publication
