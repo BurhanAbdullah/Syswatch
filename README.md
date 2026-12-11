@@ -23,13 +23,14 @@ syswatch health
 syswatch dashboard
 syswatch logs
 syswatch scan
+syswatch doctor --json
 syswatch signal NEW-PORT "Port 2222 opened"
 syswatch uninstall
 ```
 
-The repository now contains a dependency-free command launcher under `bin/syswatch` implementing this command contract. The packaged installer/DEB integration is still a release-readiness task and must be exercised in the real Ubuntu 24.04 lifecycle before the command surface is promoted as a released interface.
+The repository contains a dependency-free command launcher under `bin/syswatch`. The packaged installer/DEB integration remains subject to the real Ubuntu 24.04 lifecycle gate before the command surface is promoted as a released interface.
 
-For development/testing, the current installer already creates `/usr/local/bin/syswatch` and `/usr/local/bin/syswatch-signal` and supports service lifecycle commands. `main` remains a development branch and is not a substitute for a versioned release.
+For development/testing, the current installer creates `/usr/local/bin/syswatch` and `/usr/local/bin/syswatch-signal` and supports service lifecycle commands. `main` remains a development branch and is not a substitute for a versioned release.
 
 ## Current verified scope
 
@@ -78,7 +79,16 @@ The standalone installer stages the incoming tree before replacing the active in
 ```bash
 syswatch status
 syswatch logs
+syswatch doctor
+syswatch doctor --json
+syswatch doctor --check-api
 curl -fsS http://127.0.0.1:8080/api/health
+```
+
+The doctor is a read-only, best-effort diagnostic. It reports environment, installation-root, state-directory, permissions, disk, runtime, OpenSSL provider, collector-presence and service checks. The optional `--check-api` flag probes the local health endpoint. JSON can be written atomically to a user-selected path:
+
+```bash
+syswatch doctor --json --output ./syswatch-doctor.json
 ```
 
 A healthy service currently returns the application identity contract:
@@ -101,7 +111,7 @@ The command surface is intentionally designed to be understandable without knowi
 
 | Command | Purpose |
 |---|---|
-| `syswatch start` | Start the local service and verify health |
+| `syswatch start` | Start the SYSWATCH service |
 | `syswatch stop` | Stop the service |
 | `syswatch restart` | Restart and verify health |
 | `syswatch status` | Show systemd service state |
@@ -113,26 +123,32 @@ The command surface is intentionally designed to be understandable without knowi
 | `syswatch demo` | Feed synthetic demonstration signals |
 | `syswatch signal ...` | Send a normalized security signal |
 | `syswatch version` | Show installed release/ref information |
-| `syswatch doctor` | Run local installation diagnostics |
-| `syswatch uninstall` | Remove SYSWATCH |
+| `syswatch doctor [--json]` | Run read-only local installation diagnostics |
+| `syswatch uninstall [--purge-data]` | Remove SYSWATCH; preserve local state unless explicitly purged |
 
 No command in this interface enables privileged host mutation or real containment. The response/containment boundary remains fail-closed.
 
-## Uninstall
+## Uninstall and data retention
+
+The default uninstall behavior preserves operator data and evidence.
 
 For a standalone development installation:
-
-```bash
-sudo /opt/syswatch/uninstall.sh
-```
-
-or, through the command interface:
 
 ```bash
 sudo syswatch uninstall
 ```
 
-The Debian lifecycle gate separately verifies package purge behavior, including removal of the service, wrappers, state and dedicated account/group.
+This removes the application, service unit and command wrappers but preserves `/var/lib/syswatch` and the dedicated service identity.
+
+To explicitly delete local state as well:
+
+```bash
+sudo syswatch uninstall --purge-data
+```
+
+This is destructive and should only be used after backing up any evidence or configuration that must be retained.
+
+For Debian packages, both `apt remove syswatch` and `apt purge syswatch` remove the service and application wrappers but intentionally preserve `/var/lib/syswatch` and the service identity. To delete retained package data, first back it up if needed, then explicitly remove `/var/lib/syswatch`.
 
 ## Architecture
 
@@ -166,6 +182,7 @@ SYSWATCH is deliberately conservative about response authority and security clai
 - Privileged host mutation and real containment remain disabled until the execution chain is separately validated end-to-end.
 - The service runs under a dedicated non-login account with an empty capability bounding set in the validated service contract.
 - Protected state is local and bounded; corruption and failed atomic replacement paths are tested to fail closed or preserve the prior known-good state where designed.
+- The `syswatch doctor` command is read-only and best-effort; it does not prove endpoint security or validate all configuration schemas.
 - No independent security evaluation has been completed or claimed.
 
 ## Platform support and non-claims
@@ -189,15 +206,17 @@ Safe synthetic and regression coverage includes, among other cases:
 - repeated save/load/integrity-health soak coverage;
 - standalone installer first-install failure rollback;
 - standalone installer failed-upgrade rollback;
-- Debian install/upgrade/purge lifecycle with exact SYSWATCH health JSON;
+- Debian install/upgrade/purge lifecycle with exact SYSWATCH health JSON and local-state retention assertions;
 - least-privilege service contract checks;
 - immutable GitHub Action reference enforcement;
-- dependency audit, SBOM and runtime dependency-boundary checks.
+- dependency audit, SBOM and runtime dependency-boundary checks;
+- read-only doctor diagnostics and JSON report permissions.
 
 Run the repository tests from a development checkout with:
 
 ```bash
 python3 -m pytest -q
+bash scripts/validate_cli_contract.sh
 ```
 
 The adversarial tests use synthetic telemetry and do not execute exploit or destructive payloads.

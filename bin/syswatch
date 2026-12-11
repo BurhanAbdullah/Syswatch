@@ -28,8 +28,8 @@ Commands:
   signal       Send a normalized security signal
   license      Show or install a SYSWATCH license (status|install <file>|show)
   version      Show installed SYSWATCH version/ref
-  doctor       Run local installation diagnostics
-  uninstall    Remove SYSWATCH
+  doctor       Run read-only installation diagnostics (--json, --check-api, --output FILE)
+  uninstall    Remove SYSWATCH (preserves state; --purge-data opts in to deletion)
   help         Show this help
 
 Examples:
@@ -37,6 +37,8 @@ Examples:
   syswatch status
   syswatch health
   syswatch scan
+  syswatch doctor --json
+  syswatch doctor --check-api
   syswatch demo
   syswatch signal NEW-PORT "Port 2222 opened"
   syswatch logs
@@ -164,30 +166,16 @@ case "${1:-help}" in
     ;;
   doctor)
     require_cmd python3
-    printf 'SYSWATCH doctor\n'
-    printf '  root: %s\n' "$ROOT"
-    printf '  service-state: %s\n' "$SYSTEM_STATE_DIR"
-    printf '  interactive-state: %s\n' "$USER_STATE_DIR"
-    printf '  service: %s\n' "$SERVICE"
-    printf '  dashboard: %s\n' "$URL"
-    if [[ "$(cat /proc/1/comm 2>/dev/null || true)" != "systemd" ]]; then
-      echo '  environment: container/non-systemd (service lifecycle unavailable)'
-      echo '  enabled: unavailable'
-      echo '  running: unavailable'
-      echo '  health: unavailable (start SYSWATCH on a systemd host)'
-      exit 0
-    fi
-    require_cmd systemctl
-    systemctl is-enabled "$SERVICE" >/dev/null 2>&1 && echo '  enabled: yes' || echo '  enabled: no'
-    systemctl is-active "$SERVICE" >/dev/null 2>&1 && echo '  running: yes' || echo '  running: no'
-    health
+    shift
+    exec python3 "$ROOT/syswatch/api/cli.py" doctor "$@"
     ;;
   uninstall)
     if [[ "$(id -u)" -ne 0 ]]; then
       echo "SYSWATCH: uninstall requires sudo." >&2
       exit 1
     fi
-    exec "$ROOT/uninstall.sh"
+    shift
+    exec "$ROOT/uninstall.sh" "$@"
     ;;
   help|-h|--help)
     usage

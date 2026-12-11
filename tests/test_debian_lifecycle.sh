@@ -12,6 +12,10 @@ tmp=""
 cleanup() {
   dpkg --purge syswatch >/dev/null 2>&1 || true
   systemctl daemon-reload >/dev/null 2>&1 || true
+  # This is disposable CI-host cleanup after retention assertions below.
+  rm -rf /var/lib/syswatch
+  userdel syswatch >/dev/null 2>&1 || true
+  groupdel syswatch >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -98,14 +102,17 @@ dpkg -i "$tmp/upgrade.deb"
 systemctl is-active syswatch.service
 wait_for_health /tmp/syswatch-health-upgrade.json 30 2
 
+# Prove package purge removes executables/services but retains operator data.
+printf 'retain-this-evidence\n' >/var/lib/syswatch/retention-sentinel
 dpkg --purge syswatch
-! getent passwd syswatch >/dev/null
-! getent group syswatch >/dev/null
+test -f /var/lib/syswatch/retention-sentinel
+grep -Fxq 'retain-this-evidence' /var/lib/syswatch/retention-sentinel
+getent passwd syswatch >/dev/null
+getent group syswatch >/dev/null
 ! test -e /etc/systemd/system/syswatch.service
 ! test -e /usr/local/bin/syswatch
 ! test -e /usr/local/bin/syswatch-signal
-! test -e /var/lib/syswatch
 
 trap - EXIT
 cleanup
-echo 'Debian install/upgrade/purge lifecycle checks passed with exact health contract.'
+echo 'Debian install/upgrade/purge lifecycle checks passed; package purge preserved SYSWATCH state.'

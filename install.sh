@@ -262,13 +262,26 @@ cat > "$PREFIX/uninstall.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ "$(id -u)" -ne 0 ]]; then echo "Run with sudo"; exit 1; fi
+PURGE_DATA=0
+for arg in "$@"; do
+  case "$arg" in
+    --purge-data) PURGE_DATA=1 ;;
+    *) echo "Unknown uninstall option: $arg" >&2; echo "Usage: uninstall.sh [--purge-data]" >&2; exit 2 ;;
+  esac
+done
 systemctl disable --now syswatch.service 2>/dev/null || true
 rm -f /etc/systemd/system/syswatch.service /usr/local/bin/syswatch /usr/local/bin/syswatch-signal
-rm -rf /opt/syswatch /var/lib/syswatch
-if getent passwd syswatch >/dev/null; then userdel syswatch 2>/dev/null || true; fi
-if getent group syswatch >/dev/null; then groupdel syswatch 2>/dev/null || true; fi
+rm -rf /opt/syswatch
+if [[ "$PURGE_DATA" -eq 1 ]]; then
+  rm -rf /var/lib/syswatch
+  if getent passwd syswatch >/dev/null; then userdel syswatch 2>/dev/null || true; fi
+  if getent group syswatch >/dev/null; then groupdel syswatch 2>/dev/null || true; fi
+  echo "SYSWATCH application and local state removed."
+else
+  echo "SYSWATCH application removed; local state preserved at /var/lib/syswatch."
+  echo "To explicitly delete it later, back up any needed evidence first, then run: sudo rm -rf /var/lib/syswatch"
+fi
 systemctl daemon-reload
-echo "SYSWATCH removed."
 EOF
 chmod 0755 "$PREFIX/uninstall.sh"
 
