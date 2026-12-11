@@ -154,13 +154,14 @@ def load_metrics() -> dict:
 
 
 def process_lineage(limit: int = 250) -> list[dict]:
-    # WMIC is removed from newer Windows builds; PowerShell is available on
-    # supported desktop/server Windows and returns bounded process metadata.
+    # WMIC is removed from newer Windows builds. CIM returns parent PIDs and
+    # executable paths without elevation (paths of protected processes stay
+    # empty for a non-administrative service account; they are not guessed).
     ps = (
-        "Get-Process | Select-Object -First %d Id,Name,Path,CPU,StartTime | "
+        "Get-CimInstance Win32_Process | Select-Object -First %d ProcessId,ParentProcessId,Name,ExecutablePath | "
         "ConvertTo-Csv -NoTypeInformation"
     ) % max(1, min(limit, 250))
-    output = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=5)
+    output = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=8)
     if not output:
         return []
     rows = output.splitlines()
@@ -169,23 +170,72 @@ def process_lineage(limit: int = 250) -> list[dict]:
     header = [x.strip('"') for x in rows[0].split(",")]
     result = []
     for row in rows[1:limit + 1]:
-        parts = [x.strip('"') for x in row.split(",")]
+        parts = [x.strip('"') for x in row.split('","')]
         if len(parts) != len(header):
             continue
         item = dict(zip(header, parts))
         try:
-            pid = int(item.get("Id", "0"))
+            pid = int(item.get("ProcessId", "0"))
+            ppid = int(item.get("ParentProcessId", "0") or 0)
         except ValueError:
             continue
         result.append({
-            "pid": pid, "ppid": 0, "state": "running", "name": item.get("Name", "unknown"),
-            "exe": item.get("Path", item.get("Name", "unknown")), "user": "unresolved", "start_time": item.get("StartTime", ""),
+            "pid": pid, "ppid": ppid, "state": "running", "name": item.get("Name", "unknown"),
+            "exe": item.get("ExecutablePath") or item.get("Name", "unknown"), "user": "unresolved", "start_time": 0,
         })
+    result.sort(key=lambda x: (x["ppid"], x["pid"]))
     return result
 
 
+def process_count() -> int:
+    return len([line for line in _run(["tasklist", "/fo", "csv", "/nh"], timeout=5).splitlines() if line.strip()])
+
+
+def connection_lines() -> str:
+    """Render established TCP and bound UDP sockets in the ss-compatible shape."""
+    rows = []
+    for line in _run(["netstat", "-ano"], timeout=5).splitlines():
+        fields = line.split()
+        if len(fields) >= 5 and fields[0] == "TCP" and fields[3] == "ESTABLISHED":
+            rows.append(f"tcp ESTAB 0 0 {fields[1]} {fields[2]}")
+        elif len(fields) >= 4 and fields[0] == "UDP" and fields[2] not in ("*:*",):
+            rows.append(f"udp UNCONN 0 0 {fields[1]} {fields[2]}")
+    return "\n".join(rows[:400])
+
+
+def nameservers(text: str | None = None) -> list[str]:
+    """Parse 'DNS Servers' (and continuation lines) from ``ipconfig /all``."""
+    import ipaddress
+    servers, collecting = [], False
+    for raw in (_run(["ipconfig", "/all"], timeout=3) if text is None else text).splitlines():
+        if "DNS Servers" in raw and ":" in raw:
+            collecting, value = True, raw.split(":", 1)[1].strip()
+        elif collecting and raw.startswith(" ") and ". :" not in raw and raw.strip():
+            value = raw.strip()
+        else:
+            collecting, value = False, ""
+        if value:
+            try:
+                ipaddress.ip_address(value.split("%")[0])
+            except ValueError:
+                continue
+            if value not in servers:
+                servers.append(value)
+    return servers[:8]
+
+
+def uptime_seconds() -> int:
+    try:
+        tick = ctypes.windll.kernel32.GetTickCount64
+        tick.restype = ctypes.c_ulonglong
+        return int(tick() // 1000)
+    except (AttributeError, OSError):
+        return 0
+
+
 def filesystem_roots() -> tuple[str, ...]:
-    return (os.environ.get("SystemRoot", r"C:\Windows"), os.environ.get("TEMP", r"C:\Windows\Temp"))
+    return (os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Temp"),
+            os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs", "StartUp"))
 
 
 def metrics() -> dict:
@@ -198,8 +248,8 @@ def metrics() -> dict:
         disk, free = 0.0, 0.0
     return {
         "cpu": cpu_percent(), "memory": memory_percent(), "disk": disk, "disk_free_gb": free,
-        "processes": len(process_lineage(250)), "ports": ports(), "hostname": socket.gethostname(),
-        "platform": platform.platform(), "kernel": platform.version(), "uptime_seconds": 0,
+        "processes": process_count(), "ports": ports(), "hostname": socket.gethostname(),
+        "platform": platform.platform(), "kernel": platform.version(), "uptime_seconds": uptime_seconds(),
         "load": load_metrics(), "interfaces": network_interfaces(), "wifi": wifi_security(),
         "firewall": firewall_health(), "ssh": ssh_health(), "timestamp": int(time.time()),
     }

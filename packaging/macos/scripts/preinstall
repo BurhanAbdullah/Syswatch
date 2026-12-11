@@ -1,0 +1,5 @@
+#!/bin/bash
+# Upgrade path: stop a running SYSWATCH daemon before its files are replaced.
+set -u
+/bin/launchctl bootout system/com.syswatch.agent >/dev/null 2>&1 || true
+exit 0

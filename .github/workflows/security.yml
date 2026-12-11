@@ -39,6 +39,16 @@ jobs:
           test -s dev-dependency-sbom.cdx.json
           test -s windows-build-dependency-sbom.cdx.json
           test -s release-audit-dependency-sbom.cdx.json
+      - name: Audit hash-pinned cryptography provider and emit SBOM
+        run: |
+          python -m pip_audit --require-hashes -r requirements-crypto.txt --format cyclonedx-json --output crypto-provider-sbom.cdx.json
+          test -s crypto-provider-sbom.cdx.json
+      - name: Static analysis (bandit, medium+ severity and confidence must be zero)
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-security-tools.txt
+          python -m bandit -r syswatch -ll -ii
+      - name: Secret scan of all tracked files
+        run: python scripts/scan_secrets.py
       - name: Preserve supply-chain SBOM evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -48,6 +58,7 @@ jobs:
             dev-dependency-sbom.cdx.json
             windows-build-dependency-sbom.cdx.json
             release-audit-dependency-sbom.cdx.json
+            crypto-provider-sbom.cdx.json
       - name: Enforce immutable workflow action references
         shell: bash
         run: |

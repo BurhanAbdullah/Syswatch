@@ -10,8 +10,12 @@ AGENT = ROOT / 'syswatch' / 'agent'
 sys.path.insert(0, str(AGENT))
 try:
     from causal_engine import summary as agent_summary
-except Exception:
-    agent_summary = lambda: {'score': 0, 'confidence': 0, 'level': 'UNKNOWN', 'chains': [], 'events': []}
+except Exception as _agent_exc:
+    # Fail closed and visibly (e.g. encrypted state without a working key): never
+    # fall back to an empty plaintext state that would overwrite evidence.
+    _agent_error = f'agent state unavailable: {type(_agent_exc).__name__}'
+    agent_summary = lambda: {'score': 0, 'confidence': 0, 'level': 'UNKNOWN', 'chains': [], 'events': [],
+                             'error': _agent_error}
 try:
     from behavioral_baseline import observe as baseline_observe
 except Exception:
@@ -276,7 +280,7 @@ def process_lineage(limit=250):
 
 def filesystem_behavior():
     roots_env = os.environ.get('SYSWATCH_FS_ROOTS', '')
-    roots = tuple(x for x in (v.strip() for v in roots_env.split(',')) if x) or ('/tmp', '/var/tmp')
+    roots = tuple(x for x in (v.strip() for v in roots_env.split(',')) if x) or ('/tmp', '/var/tmp')  # nosec B108
     state_dir = Path(os.environ.get('SYSWATCH_STATE_DIR', str(Path.home() / '.local' / 'state' / 'syswatch')))
     state_path = state_dir / 'filesystem-baseline.json'
     try:

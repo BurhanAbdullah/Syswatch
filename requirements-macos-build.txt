@@ -1,0 +1,2 @@
+# macOS package build dependency; not shipped (PyInstaller bootloader is).
+pyinstaller==6.15.0

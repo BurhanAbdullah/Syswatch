@@ -116,7 +116,11 @@ def ensure_private_dir(path: Path, mode: int = 0o700) -> None:
     if not path.exists():
         path.mkdir(mode=mode, parents=True, exist_ok=True)
         if not IS_WINDOWS:
-            os.chmod(path, mode)  # mkdir's mode is filtered by the umask
+            # mkdir's mode is filtered by the umask. Keep a setgid bit inherited
+            # from a root:syswatch 2750 parent so group-readable keys stay readable
+            # by the service group.
+            inherited = path.parent.stat().st_mode & stat.S_ISGID
+            os.chmod(path, mode | inherited)
     if path.is_symlink() or not path.is_dir():
         raise KeyStoreError(f"key directory is not a directory: {path}")
     if not IS_WINDOWS:

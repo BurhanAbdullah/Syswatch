@@ -12,7 +12,8 @@ import stat
 import tempfile
 from pathlib import Path
 
-DEFAULT_ROOTS = ("/tmp", "/var/tmp")
+# Monitored read-only roots (bandit B108 false positive: no temp file is created).
+DEFAULT_ROOTS = ("/tmp", "/var/tmp")  # nosec B108
 DEFAULT_MAX_FILES = 1000
 DEFAULT_MAX_DEPTH = 2
 

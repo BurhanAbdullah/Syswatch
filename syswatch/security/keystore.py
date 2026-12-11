@@ -62,7 +62,8 @@ class FileBackend:
         return self.directory / f"{kid}.key"
 
     def store(self, kid: str, material: bytes) -> None:
-        ensure_private_dir(self.directory, 0o700)
+        # Group-readable mode (root writes, service group reads) needs a traversable directory.
+        ensure_private_dir(self.directory, 0o750 if self.file_mode & 0o040 else 0o700)
         create_exclusive(self._path(kid), material, self.file_mode)
 
     def load(self, kid: str, size: int) -> bytes:
@@ -303,7 +304,8 @@ class KeyRing:
         atomic_write(self.metadata_path, json.dumps(doc, indent=2, sort_keys=True).encode(), 0o640)
 
     def _mutate(self):
-        ensure_private_dir(self.directory, 0o700)
+        group = isinstance(self.backend, FileBackend) and bool(self.backend.file_mode & 0o040)
+        ensure_private_dir(self.directory, 0o750 if group else 0o700)
         return exclusive_lock(self.lock_path)
 
     # ---- queries

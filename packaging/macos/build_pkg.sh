@@ -1,0 +1,45 @@
+#!/bin/bash
+# Build an UNSIGNED SYSWATCH macOS installer package for the host architecture.
+#   packaging/macos/build_pkg.sh <version> <commit>
+# Output: dist/SYSWATCH-macOS-<arch>.pkg (+ .sha256). Signing/notarization is a separate, gated step.
+set -euo pipefail
+VERSION="${1:?version}"; COMMIT="${2:?commit}"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must be x.y.z" >&2; exit 2; }
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ARCH="$(uname -m)"
+WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+cd "$ROOT"
+
+printf '%s (commit %s, macOS %s)\n' "$VERSION" "$COMMIT" "$ARCH" > "$WORK/VERSION"
+SYSWATCH_VERSION_FILE="$WORK/VERSION" SYSWATCH_MACOS_ARCH="$ARCH" \
+  python3 -m PyInstaller --clean --noconfirm --distpath "$WORK/dist" --workpath "$WORK/build" packaging/macos/syswatch_macos.spec
+
+PAYLOAD="$WORK/root"
+APPDIR="$PAYLOAD/Library/Application Support/SYSWATCH"
+mkdir -p "$APPDIR" "$PAYLOAD/Library/LaunchDaemons"
+cp -R "$WORK/dist/syswatch" "$APPDIR/app"
+install -m 0755 installers/macos/uninstall.sh "$APPDIR/uninstall.sh"
+install -m 0644 packaging/macos/com.syswatch.agent.plist "$PAYLOAD/Library/LaunchDaemons/com.syswatch.agent.plist"
+plutil -lint "$PAYLOAD/Library/LaunchDaemons/com.syswatch.agent.plist"
+chmod 0755 packaging/macos/scripts/preinstall packaging/macos/scripts/postinstall
+
+pkgbuild --root "$PAYLOAD" --identifier com.syswatch.agent --version "$VERSION" --install-location / \
+  --scripts packaging/macos/scripts --ownership recommended "$WORK/component.pkg"
+
+cat > "$WORK/distribution.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>SYSWATCH $VERSION</title>
+  <options customize="never" require-scripts="true" hostArchitectures="$ARCH"/>
+  <volume-check><allowed-os-versions><os-version min="13.0"/></allowed-os-versions></volume-check>
+  <choices-outline><line choice="default"><line choice="com.syswatch.agent"/></line></choices-outline>
+  <choice id="default"/>
+  <choice id="com.syswatch.agent" visible="false"><pkg-ref id="com.syswatch.agent"/></choice>
+  <pkg-ref id="com.syswatch.agent" version="$VERSION" onConclusion="none">component.pkg</pkg-ref>
+</installer-gui-script>
+XML
+mkdir -p dist
+OUT="dist/SYSWATCH-macOS-$ARCH.pkg"
+productbuild --distribution "$WORK/distribution.xml" --package-path "$WORK" "$OUT"
+shasum -a 256 "$OUT" | tee "$OUT.sha256"
+echo "Built UNSIGNED $OUT"

@@ -201,3 +201,20 @@ def test_decrypt_after_rotation_with_wrong_context_still_fails(ring):
     ring.rotate()
     with pytest.raises(DecryptionError):
         ring.decrypt(blob, context=b"syswatch/elsewhere/v1")
+
+
+@posix_only
+def test_group_readable_layout_for_service_account(tmp_path):
+    """root:syswatch 2750 key dir: material dir 0750 (+setgid inherited), key files 0640."""
+    import stat as st
+    d = tmp_path / "keys"
+    d.mkdir()
+    os.chmod(d, 0o2750)
+    ring = KeyRing(d, FileBackend(d, file_mode=0o640))
+    kid = ring.create("aead")
+    material = d / "material"
+    assert material.stat().st_mode & 0o7777 == 0o2750
+    assert (material / f"{kid}.key").stat().st_mode & 0o777 == 0o640
+    assert (d / "keyring.json").stat().st_mode & 0o777 == 0o640
+    assert ring.selftest()["ok"]
+    assert not st.S_IMODE((material / f"{kid}.key").stat().st_mode) & 0o007
