@@ -29,8 +29,9 @@ cleanup
 dpkg -i "$DEB" >/dev/null
 wait_health
 pass "deb installed; stdlib-only service healthy"
-[[ "$(curl -fsS "$URL/api/crypto" | json "d['provider']['available']")" == False ]] || fail "default service unexpectedly has a provider"
-pass "default Linux service remains standard-library only (no provider)"
+# Distro python3-cryptography (41.x on Ubuntu 24.04) may be importable but lacks ML-KEM/ML-DSA.
+[[ "$(curl -fsS "$URL/api/crypto" | json "d['provider'].get('post_quantum_ready', False)")" == False ]] || fail "default service unexpectedly post-quantum ready"
+pass "default Linux service has no post-quantum provider (system python3: $(curl -fsS "$URL/api/crypto" | json "d['provider'].get('library_version', 'none')"))"
 
 bash "$ROOT/scripts/linux_crypto.sh" enable --state-encryption >/dev/null
 wait_health
