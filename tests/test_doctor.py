@@ -63,6 +63,7 @@ def test_doctor_rejects_non_loopback_health_probe_without_network_access():
 
 
 def test_doctor_marks_configuration_schema_as_not_assessed(tmp_path):
+    (tmp_path / "syswatch" / "agents").mkdir(parents=True)
     report = collect_diagnostics(root=tmp_path, state_dir=tmp_path / "state")
     assert report["checks"]["configuration_schema"]["status"] == "not_assessed"
     assert report["overall"] == "degraded"
