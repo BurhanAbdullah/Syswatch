@@ -61,7 +61,7 @@ pyca/cryptography 51.0.1 (`mlkem`, `mldsa`, `x25519`, `ed25519`, `hkdf` from the
 
 ## Performance
 
-Measured medians are in `results/benchmarks/` (`crypto-linux-x86_64.json` from this workspace, and per-OS `crypto-benchmark-*` artifacts from CI runners). On the 2-vCPU Intel Xeon @ 2.30 GHz development VM: X-Wing encapsulate 96 µs, decapsulate 157 µs; ML-DSA-65 sign 142 µs, verify 38 µs; composite sign 263 µs, verify 136 µs. Results from different machines are not comparable.
+Measured medians are in `results/benchmarks/`: `crypto-linux-x86_64.json` from the development VM and `crypto-ci-*.json` from the Ubuntu, Windows and macOS CI runners. On the 2-vCPU Intel Xeon @ 2.30 GHz development VM: X-Wing encapsulate 96 µs, decapsulate 157 µs; ML-DSA-65 sign 142 µs, verify 38 µs; composite sign 263 µs, verify 136 µs. Results from different machines are not comparable.
 
 ## Known-answer tests
 
