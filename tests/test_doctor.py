@@ -67,3 +67,9 @@ def test_doctor_marks_configuration_schema_as_not_assessed(tmp_path):
     report = collect_diagnostics(root=tmp_path, state_dir=tmp_path / "state")
     assert report["checks"]["configuration_schema"]["status"] == "not_assessed"
     assert report["overall"] == "degraded"
+
+def test_doctor_rejects_hostname_to_avoid_resolver_and_proxy_routing():
+    result = _api_status("http://localhost:8080/api/health")
+    assert result["status"] == "rejected"
+    assert "numeric loopback" in result["details"]
+\n
