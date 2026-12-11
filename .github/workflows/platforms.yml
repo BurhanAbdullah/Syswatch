@@ -163,7 +163,7 @@ jobs:
           done
           pkgutil --check-signature out/SYSWATCH-macOS-arm64-0.9.0.pkg || echo "UNSIGNED (expected: no Developer ID credentials configured)"
       - name: Package lifecycle (install, launchd, monitoring, keys, encryption, Keychain, upgrade, uninstall, purge)
-        run: sudo tests/macos/lifecycle.sh out/SYSWATCH-macOS-arm64-0.9.0.pkg out/SYSWATCH-macOS-arm64-0.9.1.pkg
+        run: sudo env "PATH=$PATH" bash tests/macos/lifecycle.sh out/SYSWATCH-macOS-arm64-0.9.0.pkg out/SYSWATCH-macOS-arm64-0.9.1.pkg
       - name: Checksums, SBOM and manifest
         run: |
           set -euo pipefail
