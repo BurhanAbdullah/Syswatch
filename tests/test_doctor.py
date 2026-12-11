@@ -3,7 +3,7 @@ import os
 import stat
 from pathlib import Path
 
-from syswatch.api.doctor import _write_json_atomic, collect_diagnostics
+from syswatch.api.doctor import _api_status, _write_json_atomic, collect_diagnostics
 
 
 def test_doctor_is_read_only_and_reports_missing_state(tmp_path):
@@ -53,3 +53,16 @@ def test_doctor_does_not_claim_config_or_detection_validation(tmp_path):
     limitations = " ".join(report["limitations"]).lower()
     assert "configuration schema validation" in limitations
     assert "do not prove" in limitations
+
+
+
+def test_doctor_rejects_non_loopback_health_probe_without_network_access():
+    result = _api_status("https://example.com/api/health")
+    assert result["status"] == "rejected"
+    assert "localhost/loopback" in result["details"]
+
+
+def test_doctor_marks_configuration_schema_as_not_assessed(tmp_path):
+    report = collect_diagnostics(root=tmp_path, state_dir=tmp_path / "state")
+    assert report["checks"]["configuration_schema"]["status"] == "not_assessed"
+    assert report["overall"] == "degraded"
