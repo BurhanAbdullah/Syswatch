@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import ipaddress
 import os
 import platform
 import shutil
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +66,16 @@ def _api_status(url: str | None) -> dict[str, Any]:
     if not url:
         return _check("not_checked", "set SYSWATCH_DOCTOR_API_URL to opt in to a localhost health probe")
     try:
+        parsed = urlsplit(url)
+        host = parsed.hostname or ""
+        is_loopback = host.lower() == "localhost"
+        if not is_loopback:
+            try:
+                is_loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                is_loopback = False
+        if parsed.scheme != "http" or not is_loopback or parsed.username or parsed.password:
+            return _check("rejected", "health probe is restricted to unauthenticated HTTP on localhost/loopback")
         request = urllib.request.Request(url, headers={"Accept": "application/json"})
         with urllib.request.urlopen(request, timeout=2) as response:
             payload = json.load(response)
@@ -141,10 +153,15 @@ def collect_diagnostics(
         critical=root_exists and not agents.is_dir(),
     )
 
+    runtime_supported = (3, 10) <= sys.version_info < (3, 14)
     checks["python_runtime"] = _check(
-        "healthy" if sys.version_info >= (3, 10) else "unsupported",
+        "healthy" if runtime_supported else ("unsupported" if sys.version_info < (3, 10) else "unvalidated"),
         f"{platform.python_version()} ({platform.python_implementation()}); CI validation matrix: 3.10–3.13",
         critical=sys.version_info < (3, 10),
+    )
+    checks["configuration_schema"] = _check(
+        "not_assessed",
+        "no single authoritative application configuration schema is currently wired into doctor",
     )
     checks["cryptographic_provider"] = _check(
         "healthy" if getattr(ssl, "OPENSSL_VERSION", "") else "unknown",
@@ -162,7 +179,7 @@ def collect_diagnostics(
     ]
     degraded = [
         name for name, item in checks.items()
-        if item["status"] in {"warning", "degraded", "unavailable", "unknown", "not_initialized", "not_checked"}
+        if item["status"] in {"warning", "degraded", "unavailable", "unknown", "not_initialized", "not_checked", "not_assessed", "unvalidated", "rejected"}
     ]
     overall = "critical" if critical_failures else ("degraded" if degraded else "healthy")
 
