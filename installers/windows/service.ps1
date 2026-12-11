@@ -37,12 +37,15 @@ try {
       if (!(Test-Path $exe)) { throw "missing $exe" }
       $bin = "`"$exe`" service"
       $sc = "$env:SystemRoot\System32\sc.exe"
-      if (Get-Service -Name $Name -ErrorAction SilentlyContinue) {
-        Invoke-Checked $sc @('config', $Name, 'binPath=', $bin, 'start=', 'auto')
-      } else {
-        Invoke-Checked $sc @('create', $Name, 'binPath=', $bin, 'start=', 'auto', 'obj=', 'NT AUTHORITY\LocalService',
-                             'DisplayName=', 'SYSWATCH Host Security Monitor')
+      # New-Service / Win32_Service.Change take structured arguments. sc.exe is avoided here
+      # because Windows PowerShell 5.1 mangles the embedded quotes in "binPath=" (sc error 1639).
+      if (-not (Get-Service -Name $Name -ErrorAction SilentlyContinue)) {
+        New-Service -Name $Name -BinaryPathName $bin -DisplayName 'SYSWATCH Host Security Monitor' -StartupType Automatic | Out-Null
       }
+      $svcObj = Get-CimInstance Win32_Service -Filter "Name='$Name'"
+      $change = Invoke-CimMethod -InputObject $svcObj -MethodName Change -Arguments @{
+        PathName = $bin; StartName = 'NT AUTHORITY\LocalService'; StartPassword = ''; StartMode = 'Automatic' }
+      if ($change.ReturnValue -ne 0) { throw "Win32_Service.Change failed with code $($change.ReturnValue)" }
       Invoke-Checked $sc @('description', $Name, 'SYSWATCH local-first host security monitor (loopback dashboard on 127.0.0.1:8080).')
       Invoke-Checked $sc @('failure', $Name, 'reset=', '86400', 'actions=', 'restart/5000/restart/10000/restart/30000')
       Invoke-Checked $sc @('sidtype', $Name, 'unrestricted')

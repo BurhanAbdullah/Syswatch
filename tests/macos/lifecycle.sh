@@ -111,6 +111,7 @@ pass "upgrade $BEFORE -> $AFTER preserved keys and encrypted evidence"
 # 7. Uninstall (preserve), reinstall, purge
 "$BASE/uninstall.sh"
 [[ ! -e /Library/LaunchDaemons/com.syswatch.agent.plist && ! -e "$BASE/app" ]] || fail "uninstall left app files"
+for _ in $(seq 1 20); do launchctl print "$LABEL" >/dev/null 2>&1 || break; sleep 1; done
 ! launchctl print "$LABEL" >/dev/null 2>&1 || fail "daemon still loaded"
 wait_health no 10
 [[ -f "$BASE/state/agent_state.json" && -f "$BASE/keys/material/$KID.key" ]] || fail "uninstall removed state or keys"
