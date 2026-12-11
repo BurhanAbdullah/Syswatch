@@ -35,7 +35,7 @@ PID="$(daemon_pid)"; [[ -n "$PID" ]] || fail "no daemon pid"
 [[ "$(id -u _syswatch)" -ne 0 ]] || fail "_syswatch has uid 0"
 pass "launchd daemon runs as dedicated non-root account _syswatch"
 [[ "$(stat -f '%Su:%Sg %Lp' "$BASE/state")" == "_syswatch:_syswatch 750" ]] || fail "state dir ownership/mode"
-[[ "$(stat -f '%Su:%Sg %Lp' "$BASE/keys")" == "root:_syswatch 2750" ]] || fail "keys dir ownership/mode"
+[[ "$(stat -f '%Su:%Sg %Mp%Lp' "$BASE/keys")" == "root:_syswatch 2750" ]] || fail "keys dir ownership/mode"
 [[ "$(stat -f '%Su %Lp' /Library/LaunchDaemons/com.syswatch.agent.plist)" == "root 644" ]] || fail "plist ownership"
 pass "filesystem ownership and permissions (state 0750, keys root:_syswatch 2750, plist root 0644)"
 
