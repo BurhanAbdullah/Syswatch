@@ -17,7 +17,7 @@ playwright = pytest.importorskip("playwright.sync_api", reason="Playwright not i
 ROOT = Path(__file__).resolve().parents[2]
 VIEWPORTS = {"desktop": (1440, 900), "tablet": (768, 1024), "phone": (390, 844)}
 BROWSERS = ("chromium", "firefox", "webkit")
-TOKEN = "browser-test-token-" + "x" * 24
+TOKEN = "browser-test-token-" + "x" * 24  # secret-scan: allow (test-only value)
 
 
 def _start(tmp_path, token_file=None):
