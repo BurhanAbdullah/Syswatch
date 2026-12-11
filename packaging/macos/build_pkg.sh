@@ -7,6 +7,9 @@ VERSION="${1:?version}"; COMMIT="${2:?commit}"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must be x.y.z" >&2; exit 2; }
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ARCH="$(uname -m)"
+# Minimum macOS the bundled native libraries support. arm64 uses upstream wheels (macOS 11+ ABI);
+# a source-built x86_64 provider links Homebrew OpenSSL built for the build host, so pass its version.
+MIN_MACOS="${SYSWATCH_MIN_MACOS:-13.0}"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 cd "$ROOT"
 
@@ -32,7 +35,7 @@ cat > "$WORK/distribution.xml" <<XML
 <installer-gui-script minSpecVersion="2">
   <title>SYSWATCH $VERSION</title>
   <options customize="never" require-scripts="true" hostArchitectures="$ARCH"/>
-  <volume-check><allowed-os-versions><os-version min="13.0"/></allowed-os-versions></volume-check>
+  <volume-check><allowed-os-versions><os-version min="$MIN_MACOS"/></allowed-os-versions></volume-check>
   <choices-outline><line choice="default"><line choice="com.syswatch.agent"/></line></choices-outline>
   <choice id="default"/>
   <choice id="com.syswatch.agent" visible="false"><pkg-ref id="com.syswatch.agent"/></choice>

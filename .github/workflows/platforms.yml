@@ -307,12 +307,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
+          export SYSWATCH_MIN_MACOS="$(sw_vers -productVersion | cut -d. -f1).0"
           for v in 0.9.0 0.9.1; do
             packaging/macos/build_pkg.sh "$v" "${GITHUB_SHA:0:12}"
             mv dist/SYSWATCH-macOS-x86_64.pkg "out/SYSWATCH-macOS-x86_64-$v.pkg"
           done
           sudo env "PATH=$PATH" bash tests/macos/lifecycle.sh out/SYSWATCH-macOS-x86_64-0.9.0.pkg out/SYSWATCH-macOS-x86_64-0.9.1.pkg
           (cd out && shasum -a 256 *.pkg | tee SHA256SUMS.txt)
+          sw_vers | tee out/build-host.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
