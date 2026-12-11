@@ -35,6 +35,9 @@ Source: "..\..\dist\syswatch\*"; DestDir: "{app}"; Flags: recursesubdirs createa
 Source: "service.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
 [Code]
+var
+  ServiceInstallFailed: Boolean;
+
 function ServicePs(Action: String): Integer;
 var
   ResultCode: Integer;
@@ -64,9 +67,24 @@ begin
   begin
     Code := ServicePs('Install');
     if Code <> 0 then
-      RaiseException('SYSWATCH service registration or health check failed (exit ' + IntToStr(Code) +
-                     '). See %ProgramData%\SYSWATCH\logs\install.log');
+    begin
+      ServiceInstallFailed := True;
+      Log('SYSWATCH service registration or health check failed, exit ' + IntToStr(Code) +
+          '. See %ProgramData%\SYSWATCH\logs\install.log');
+      if not WizardSilent then
+        MsgBox('SYSWATCH was copied, but its service could not be started. See ' +
+               ExpandConstant('{commonappdata}') + '\SYSWATCH\logs\install.log', mbError, MB_OK);
+    end;
   end;
+end;
+
+{ Non-zero exit code so unattended installs (and CI) detect a failed service start. }
+function GetCustomSetupExitCode: Integer;
+begin
+  if ServiceInstallFailed then
+    Result := 10
+  else
+    Result := 0;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

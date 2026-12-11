@@ -1,0 +1,51 @@
+{
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 2,
+    "measured_at": "2026-12-11T16:38:03Z"
+  },
+  "event_ingestion_events_per_s": 1617.5,
+  "detection_latency_ms_median": 0.26,
+  "startup_to_healthy_ms": 73.1,
+  "idle_cpu_percent_over_5s": 0.0,
+  "idle_rss_mib": 23.6,
+  "api_response": {
+    "/api/health": {
+      "median_ms": 0.56,
+      "max_ms": 1.85
+    },
+    "/api/metrics": {
+      "median_ms": 86.55,
+      "max_ms": 93.26
+    },
+    "/api/processes": {
+      "median_ms": 87.55,
+      "max_ms": 121.89
+    },
+    "/api/agent": {
+      "median_ms": 0.6,
+      "max_ms": 1.0
+    },
+    "/api/network-intelligence": {
+      "median_ms": 1.28,
+      "max_ms": 1.67
+    },
+    "/api/policy-evidence": {
+      "median_ms": 1.3,
+      "max_ms": 1.68
+    },
+    "/api/crypto": {
+      "median_ms": 0.75,
+      "max_ms": 27.95
+    },
+    "/": {
+      "median_ms": 0.91,
+      "max_ms": 1.12
+    }
+  },
+  "dashboard_response_ms_median": 0.91,
+  "loaded_rss_mib": 32.0,
+  "shutdown_ms": 1.2
+}

@@ -51,7 +51,11 @@ fi
 
 /bin/launchctl bootout system/com.syswatch.agent >/dev/null 2>&1 || true
 /bin/launchctl enable system/com.syswatch.agent
-/bin/launchctl bootstrap system "$PLIST"
+for _ in $(seq 1 20); do  # bootstrap can fail transiently (error 5) while a previous instance tears down
+  /bin/launchctl bootstrap system "$PLIST" 2>/dev/null && break
+  sleep 1
+done
+/bin/launchctl print system/com.syswatch.agent >/dev/null 2>&1 || { log "launchctl bootstrap failed"; exit 1; }
 
 for _ in $(seq 1 60); do
   if /usr/bin/curl -fsS --max-time 2 http://127.0.0.1:8080/api/health 2>/dev/null | /usr/bin/grep -q '"agent": "online"'; then

@@ -15,7 +15,17 @@ $Data = Join-Path $env:ProgramData 'SYSWATCH'
 $Base = 'http://127.0.0.1:8080'
 $script:passed = 0
 function Pass([string]$m) { $script:passed++; Write-Host "PASS: $m" }
-function Fail([string]$m) { throw "FAIL: $m" }
+function Fail([string]$m) {
+  Write-Host "==== diagnostics for: $m"
+  Get-ChildItem install*.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $_"; Get-Content $_ -Tail 40 }
+  Get-ChildItem "$env:ProgramData\SYSWATCH\logs" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+  & sc.exe queryex SYSWATCH; & sc.exe qc SYSWATCH
+  Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; StartTime = (Get-Date).AddMinutes(-15) } -ErrorAction SilentlyContinue |
+    Select-Object -First 15 | Format-List TimeCreated, Message
+  Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-15); Level = 2 } -ErrorAction SilentlyContinue |
+    Select-Object -First 10 | Format-List TimeCreated, ProviderName, Message
+  throw "FAIL: $m"
+}
 function Health {
   try { $h = Invoke-RestMethod -Uri "$Base/api/health" -TimeoutSec 2; return ($h.ok -eq $true -and $h.agent -eq 'online') } catch { return $false }
 }

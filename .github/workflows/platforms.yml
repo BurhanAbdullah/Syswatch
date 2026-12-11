@@ -129,6 +129,12 @@ jobs:
           name: syswatch-windows-x64-unsigned-${{ github.sha }}
           path: out/
           retention-days: 30
+      - name: Collect service logs on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Copy-Item "$env:ProgramData\SYSWATCH\logs\*" diag -ErrorAction SilentlyContinue
       - name: Upload install logs on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -136,7 +142,7 @@ jobs:
           name: windows-install-logs-${{ github.sha }}
           path: |
             install*.log
-            C:\ProgramData\SYSWATCH\logs\
+            diag/
 
   macos-package:
     name: macOS arm64 package build + lifecycle (real macOS VM)

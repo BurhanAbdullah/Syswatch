@@ -77,7 +77,14 @@ try {
           $healthy = ($h.ok -eq $true -and $h.service -eq 'syswatch')
         } catch {}
       }
-      if (-not $healthy) { throw 'SYSWATCH service did not become healthy within 60 seconds' }
+      if (-not $healthy) {
+        & $sc queryex $Name | Out-Host
+        $svcLog = Join-Path $LogDir 'service.log'
+        if (Test-Path $svcLog) { Get-Content $svcLog -Tail 40 | Out-Host }
+        Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+          Select-Object -First 10 | Format-List TimeCreated, Message | Out-Host
+        throw 'SYSWATCH service did not become healthy within 60 seconds'
+      }
       Write-Host 'SYSWATCH service installed and healthy.'
     }
     'Uninstall' {

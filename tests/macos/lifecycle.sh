@@ -20,6 +20,13 @@ wait_health() {  # wait_health yes|no seconds
 }
 json() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {}, {'d': d}))" "$1"; }
 daemon_pid() { launchctl print "$LABEL" 2>/dev/null | awk '/^\tpid = / {print $3}'; }
+bootstrap() {  # launchd may still be tearing the job down right after bootout (error 5): retry, bounded
+  for _ in $(seq 1 20); do
+    launchctl bootstrap system /Library/LaunchDaemons/com.syswatch.agent.plist 2>/dev/null && return 0
+    sleep 1
+  done
+  fail "launchctl bootstrap kept failing"
+}
 as_daemon_env() { env SYSWATCH_STATE_DIR="$BASE/state" SYSWATCH_KEY_DIR="$BASE/keys" SYSWATCH_KEY_BACKEND=file \
                     SYSWATCH_KEY_GROUP_READABLE=1 "$@"; }
 
@@ -58,7 +65,7 @@ pass "loopback-only listener; untrusted Host header rejected (403)"
 # 3. launchd control and crash recovery
 launchctl kickstart -k "$LABEL"; sleep 2; wait_health yes; pass "restart (kickstart -k)"
 launchctl bootout "$LABEL"; wait_health no 30; pass "stop (bootout) closes the listener"
-launchctl bootstrap system /Library/LaunchDaemons/com.syswatch.agent.plist; wait_health yes; pass "start (bootstrap)"
+bootstrap; wait_health yes; pass "start (bootstrap)"
 PID="$(daemon_pid)"; kill -9 "$PID"; sleep 12; wait_health yes 60
 [[ "$(daemon_pid)" != "$PID" ]] || fail "daemon not restarted after crash"
 pass "crash recovery: launchd KeepAlive restarted the killed daemon"
@@ -71,7 +78,7 @@ KID="$(as_daemon_env "$APP" crypto keys list | json "d[0]['kid']")"
 pass "root-owned group-readable key created; selftest passed"
 /usr/libexec/PlistBuddy -c "Add :EnvironmentVariables:SYSWATCH_STATE_ENCRYPTION string aes-256-gcm" /Library/LaunchDaemons/com.syswatch.agent.plist
 launchctl bootout "$LABEL"; wait_health no 30
-launchctl bootstrap system /Library/LaunchDaemons/com.syswatch.agent.plist; wait_health yes
+bootstrap; wait_health yes
 sudo -u _syswatch env SYSWATCH_STATE_DIR="$BASE/state" SYSWATCH_KEY_DIR="$BASE/keys" SYSWATCH_KEY_BACKEND=file \
   SYSWATCH_KEY_GROUP_READABLE=1 SYSWATCH_STATE_ENCRYPTION=aes-256-gcm "$APP" signal new_port lifecycle-marker-1 >/dev/null
 head -c 4 "$BASE/state/agent_state.json" | grep -q SWE1 || fail "state not encrypted at rest"
@@ -97,7 +104,7 @@ AFTER="$("$APP" version)"
 [[ "$BEFORE" != "$AFTER" ]] || fail "version unchanged after upgrade"
 /usr/libexec/PlistBuddy -c "Add :EnvironmentVariables:SYSWATCH_STATE_ENCRYPTION string aes-256-gcm" /Library/LaunchDaemons/com.syswatch.agent.plist
 launchctl bootout "$LABEL"; wait_health no 30
-launchctl bootstrap system /Library/LaunchDaemons/com.syswatch.agent.plist; wait_health yes
+bootstrap; wait_health yes
 [[ "$(curl -fsS "$URL/api/agent" | json "any(e['detail'] == 'lifecycle-marker-1' for e in d['events'])")" == True ]] || fail "evidence lost in upgrade"
 pass "upgrade $BEFORE -> $AFTER preserved keys and encrypted evidence"
 
