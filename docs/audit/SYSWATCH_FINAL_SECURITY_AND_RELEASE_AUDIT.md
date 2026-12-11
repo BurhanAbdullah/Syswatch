@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Branch | `audit/security-crypto-platforms` (base `main@fcc3156`; pre-change state preserved on `backup/pre-audit-2026-12-11`) |
-| Evidence commit | `46992e4` (all six CI workflows green). Later commits on the branch change only documentation and benchmark data |
+| Evidence commit | `5cbd27f`: all workflows green, including `platforms.yml` run 48840803118 (10/10 jobs). The first evidence round was at `46992e4` |
 | Date | 2026-12-11 |
 | Release decision | **Not released.** Packages are unsigned CI test artifacts. Signing, notarization and maintainer approval are open gates (section 9) |
 
@@ -16,56 +16,54 @@
 5. **macOS**: native collectors, a launchd daemon as `_syswatch`, a pkg with pre/postinstall, an uninstaller, Keychain backend.
 6. **CI**: `platforms.yml` (crypto/adapters ×3 OS, Linux regression with provider, Windows and macOS lifecycle on real VMs); bandit, secret scan and provider audit/SBOM in `security.yml`.
 7. **Docs and benchmarks**: `docs/audit`, `docs/security`, `docs/installation`, `docs/release`; `results/benchmarks`.
+8. **Second round (remaining gates)**: opt-in API bearer-token authentication (`SYSWATCH_API_TOKEN_FILE`, `syswatch token create`); opt-in Linux service crypto provider (`scripts/linux_crypto.sh`, systemd drop-in, `/etc/syswatch/keys`); protected-state key outside the state directory; Ubuntu systemd deb lifecycle on every push; Playwright dashboard tests; independent artifact re-verification job; Authenticode and Developer ID/notarization steps that activate only when secrets exist; macOS x86_64 provider built from source.
 
 ## 2. Files modified
 
-89 files changed against the base, 7,007 insertions and 1,301 deletions; 1,140 of the deletions are the removed developer `integrity.db`. New runtime modules: `syswatch/security/*`, `platform_runtime.py`, `platform_macos.py`, `windows_service.py`, `macos_app.py`. Modified runtime: `causal_engine.py`, `behavioral_baseline.py`, `filesystem_behavior.py`, `api/server.py`, `api/cli.py`, `platform_windows.py`, `windows_app.py`, `server/server.py`, `core/response_engine.sh`, `bin/syswatch`, `install.sh`/`build_deb.sh` (signal wrapper only), `web/index.html`. `git log backup/pre-audit-2026-12-11..audit/security-crypto-platforms` lists focused commits.
+103 files changed against the base, 8,249 insertions and 1,311 deletions; 1,140 of the deletions are the removed developer `integrity.db`. New runtime modules: `syswatch/security/*`, `platform_runtime.py`, `platform_macos.py`, `windows_service.py`, `macos_app.py`. Modified runtime: `causal_engine.py`, `behavioral_baseline.py`, `filesystem_behavior.py`, `api/server.py`, `api/cli.py`, `platform_windows.py`, `windows_app.py`, `server/server.py`, `core/response_engine.sh`, `bin/syswatch`, `install.sh`/`build_deb.sh` (signal wrapper only), `web/index.html`. `git log backup/pre-audit-2026-12-11..audit/security-crypto-platforms` lists focused commits.
 
 ## 3. Tests executed (exact commands and counts)
 
 | Where | Command | Result |
 |---|---|---|
 | Baseline, before changes (local) | `python -m pytest -q` | 143 passed |
-| Final (local Linux, Python 3.13) | `python -m pytest -q` | **400 passed, 9 skipped** (skips: Windows/macOS-only live tests) |
+| Final (local Linux, Python 3.13, Chromium only installed) | `python -m pytest -q` | **419 passed, 17 skipped** (skips: Windows/macOS live tests, Firefox/WebKit not installed locally) |
 | Final (local) | `bash scripts/validate_cli_contract.sh` | passed |
-| CI `ubuntu-24.04` Linux full regression (job 150144527678) | `pip install --require-hashes -r requirements-crypto.txt; python -m pytest -q -rs; validate_cli_contract.sh` | **400 passed, 9 skipped**; contract passed |
-| CI crypto + adapters, `ubuntu-24.04` (150144527796) | `pytest tests/cryptography tests/windows tests/macos tests/security/test_dependency_boundary.py` | 213 passed, 9 skipped |
-| CI crypto + adapters, `windows-2025` (150144527923) | same | 211 passed, 11 skipped |
-| CI crypto + adapters, `macos-15` arm64 (150144527774) | same | 216 passed, 6 skipped |
-| CI Windows installer job (150144527898) | `pytest tests/windows tests/cryptography` | 200 passed, 8 skipped |
-| CI Windows lifecycle (same job) | `tests\windows\lifecycle.ps1` on installed v0.9.0 → v0.9.1 | **18 / 18 checks passed** |
-| CI macOS lifecycle (150144527261) | `sudo bash tests/macos/lifecycle.sh` on installed v0.9.0 → v0.9.1 | **16 / 16 checks passed** |
-| CI `security.yml` | pip-audit (4 requirement sets), bandit `-ll -ii`, `scripts/scan_secrets.py` | 0 known vulnerabilities reported; 0 bandit medium+; 0 secret findings |
-| CI existing workflows | CI, validation, hardening, Windows validation | all success on `46992e4` |
+| CI Linux full regression with provider (job 150179918438) | `python -m pytest -q -rs; validate_cli_contract.sh` | **415 passed, 10 skipped**; contract passed |
+| CI crypto + adapters `ubuntu-24.04` / `windows-2025` / `macos-15` | `pytest tests/cryptography tests/windows tests/macos tests/security/test_dependency_boundary.py` | 213 / 211 / 216 passed (9 / 11 / 6 platform skips) |
+| CI Windows installer job (150179919113) | `pytest tests/windows tests/cryptography`, then `tests\windows\lifecycle.ps1` | 200 passed; **lifecycle 18/18** |
+| CI macOS arm64 package (150179918568) | `sudo bash tests/macos/lifecycle.sh` | **16/16** |
+| CI macOS x86_64, experimental (150179918265) | provider from source (OpenSSL 3.5.10), pytest, lifecycle | 210 passed; **16/16** |
+| CI Ubuntu systemd (150179918232) | `tests/test_debian_lifecycle.sh` + `tests/linux/crypto_service_lifecycle.sh` on a real deb install | existing lifecycle passed; **crypto service 9/9** |
+| CI dashboard (150179918583) | Playwright Chromium, Firefox, WebKit × 1440/768/390 px + token prompt | **12 passed** (no console errors, no overflow, markup escaped, strict CSP in force) |
+| CI independent verification (150182002531) | fresh runner downloads artifacts, `sha256sum --strict --check`, manifest commit, file magic | all checksums OK; manifests report `signed: false` |
+| CI `security.yml` | pip-audit (4 sets incl. hash-pinned provider), bandit `-ll -ii`, `scripts/scan_secrets.py` | no known vulnerabilities; 0 bandit medium+; 0 secrets (the scanner caught a test token, which was then explicitly allow-listed) |
+| CI existing workflows | CI, validation, hardening, Windows validation, CLI contract, website | all success |
 
-Lifecycle checks proven on real VMs. **Windows:** clean install; LocalService identity (process owner verified); privileges; native metrics/processes/network/filesystem/crypto; loopback listener and Host 403; ACL; restart; stop; start; SCM crash recovery; DPAPI key and selftest; file encryption; encrypted state written by an Administrator and read by the service; persistence across restart; upgrade with identity, keys and evidence preserved; uninstall preserving data; reinstall; purge. **macOS:** the same set, plus ownership modes, root-managed group-readable keys, Keychain backend, and fail-closed after the upgrade replaced the plist.
-
-Defects found only by real-OS testing (all fixed): Windows `os.fchmod`; PowerShell/CIM returning no processes as LocalService; Windows PowerShell 5.1 mangling sc.exe `binPath=` quotes; Inno Setup reporting success on a failed service start; Python ≥ 3.12.4 owner-only ACL on `mkdir(0o700)` locking the service out of its keys; `$PSScriptRoot` empty in PS 5.1 `param()` defaults; launchd bootstrap error 5 after bootout.
+Defects found only by real-OS testing (all fixed): Windows `os.fchmod`; PowerShell/CIM returning no processes as LocalService (replaced by Toolhelp32); Windows PowerShell 5.1 mangling sc.exe `binPath=` quotes; Inno Setup reporting success on a failed service start; Python ≥ 3.12.4 owner-only ACL from `mkdir(0o700)` (CVE-2024-4030 fix) locking the service out of its keys; `$PSScriptRoot` empty in PS 5.1 `param()` defaults; launchd bootstrap error 5; systemd start-limit during admin restarts; the CSP blocking eval-based browser waits (the tests were changed, not the CSP).
 
 ## 4. Unexecuted tests and why
 
-- **Reboot recovery** (Windows, macOS): CI VMs cannot reboot mid-job. Auto-start configuration and crash restart are tested; a real reboot is not.
-- **Windows 10/11 desktop editions, Windows ARM64, macOS 13/14, physical hardware:** no such runners were used.
-- **macOS x86_64:** not built (no wheel for the cryptography dependency).
-- **Dashboard rendering across browsers and screen sizes:** only HTTP/CSP/content checks; no browser automation was run.
-- **Linux systemd lifecycle with these changes:** the existing `hardening`/`validation` workflows passed. The full Ubuntu VM install → upgrade → purge release gate in `release.yml` runs only on tags and was not triggered.
-- **Independent re-download and re-hash of CI artifacts:** the artifact storage host is blocked from this workspace. Checksums were computed on the build runners only.
-- **Penetration testing:** none performed. **ML-KEM decapsulation ACVP vectors** (expanded keys) and **encapsulation KATs:** not supported by the library API (see POST_QUANTUM_CRYPTOGRAPHY.md).
-- **Low-end/high-end hardware benchmarks:** only one development VM and shared CI runners.
+- **Reboot recovery:** GitHub-hosted VMs cannot reboot mid-job. Auto-start configuration and crash restart are tested on all three OSes; a true reboot needs a self-hosted or nested-virtualization runner.
+- **Signing and notarization paths:** the code is in place but has never run, because no certificates or Apple credentials exist.
+- **Windows 10/11 desktop editions, Windows ARM64, macOS 13/14, physical hardware:** not available as runners.
+- **Penetration testing:** none performed. **ML-KEM ACVP decapsulation (expanded keys) and encapsulation KATs:** not supported by the library API.
+- **Low-end hardware benchmarks:** one development VM plus shared CI runners only.
 
-## 5. Build artifacts (unsigned, workflow run 48830841006, retention 30 days, not published)
+## 5. Build artifacts (unsigned, workflow run 48840803118, 30-day retention, not published)
 
-| Artifact | SHA-256 (computed on runner) |
+| Artifact | SHA-256 (computed on the build runner, re-verified on a fresh runner) |
 |---|---|
-| `SYSWATCH-Setup-x64.exe` (= 0.9.0 build) | `1b2140fd73ccd332673d498dcf399e612eb22f335362dfb1dd7e2ae6be131b3b` |
-| `SYSWATCH-Setup-x64-0.9.1.exe` (upgrade test) | `2f285c307e09e92d657a9b855fd24581d99bd09be3fcfd88f4c75e638c4c5ac9` |
-| `SYSWATCH-Windows-x64.zip` | `1a9db5dfa920cdf107750210550e0cb38f5b365c2220dc3a812dfd243666a62d` |
-| `SYSWATCH-Windows-x64.sbom.cdx.json` | `c42f0cc270aec9edd00acc037658962255085b4c0c35e0542fa4ff7ccd613a1c` |
-| `SYSWATCH-macOS-arm64.pkg` (= 0.9.0 build) | `299fcc7ff21fe4f8cc177301aa39a4b6bfc063fd08cc282ba36c3142d8c6a823` |
-| `SYSWATCH-macOS-arm64-0.9.1.pkg` (upgrade test) | `b0da6f51102e19f7eac5e48960cb06e9f3919287262339add766c1387ec1f713` |
-| `SYSWATCH-macOS-arm64.sbom.cdx.json` | `da7969f7f3456ac6b3201e0c16b51374a6bb45c6db1a24c611ee87d24d796611` |
+| `SYSWATCH-Setup-x64.exe` (= 0.9.0) | `ffe2061fa751e6be36173f6c5f6546987eda30db531f9e05e691e8516a8be3bc` |
+| `SYSWATCH-Setup-x64-0.9.1.exe` (upgrade test) | `cbcd9686863877a6cda70514538ca98859f2c9bb7a346bf76831aafda8cb4c50` |
+| `SYSWATCH-Windows-x64.zip` | `ae19d26d72d6a061954a88fd65ded813ae934d70ed1ca376572a7d9cf158bbb3` |
+| `SYSWATCH-Windows-x64.sbom.cdx.json` | `da9da406165087a50cd8efa34e941db7cc5757de31a6bd1d841b15a8f0dc85fc` |
+| `SYSWATCH-macOS-arm64.pkg` (= 0.9.0) | `1502faa961f139149ccfe01e6a58d5c9c105f8fcdce7291b3316af001f04a23d` |
+| `SYSWATCH-macOS-arm64-0.9.1.pkg` (upgrade test) | `58788342ca7bf9a97819b1ba81e0551656a9aeed02dfefd3c8ceacddae416179` |
+| `SYSWATCH-macOS-arm64.sbom.cdx.json` | `1238eee16c8debfbf23300bc2fe344952a4028d6226674b08ed5796779840a14` |
+| `SYSWATCH-macOS-x86_64-0.9.0.pkg` (experimental) | `b7bd46320307221031f0277608aab0dee6538234682bd0cf1c2c441c1cae93db` (not covered by the verification job) |
 
-Each artifact upload includes `SHA256SUMS.txt` and `build-manifest.json` (commit, workflow, run id, runner, `signed: false`, `notarized: false`). **No build provenance attestation** was generated for these test builds; attestation belongs to the release workflow after its gates pass. Windows builds are not byte-reproducible yet (the ZIP and installer embed timestamps). The existing one-file Windows console build keeps its reproducibility gate.
+Each upload carries `SHA256SUMS.txt` and `build-manifest.json` (commit, workflow, run id, runner, signed, notarized). No provenance attestation was generated for these test builds; attestation belongs in the release workflow after signing. Windows/macOS installers are not byte-reproducible yet (embedded timestamps).
 
 ## 6. Cryptography actually implemented
 
@@ -75,40 +73,41 @@ AES-256-GCM, ChaCha20-Poly1305, X25519, Ed25519, ML-KEM-768 (FIPS 203), ML-DSA-6
 
 | Platform | Status |
 |---|---|
-| Ubuntu 24.04 amd64 | Existing supported target; regression suite green; Linux behaviour unchanged except the security fixes. The service has **no** crypto provider |
-| Windows x64 (Server 2025 VM) | **Preview.** Installer lifecycle validated in CI; unsigned |
-| macOS 15 arm64 (VM) | **Preview.** Package lifecycle validated in CI; unsigned, not notarized |
-| macOS x86_64, Windows ARM64, Windows 10/11 desktop, macOS 13/14 | Not validated |
+| Ubuntu 24.04 amd64 | Supported target; deb lifecycle now runs on every push; opt-in service crypto provider validated on real systemd |
+| Windows x64 (Server 2025 VM) | **Preview.** Installer lifecycle 18/18; unsigned |
+| macOS 15 arm64 (VM) | **Preview.** Package lifecycle 16/16; unsigned, not notarized |
+| macOS 15 x86_64 (VM) | **Experimental.** Source-built provider; lifecycle 16/16; requires macOS 15+ |
+| Windows ARM64, Windows 10/11 desktop, macOS 13/14 | Not validated |
 
-Per the definition of done, no new platform is marked "supported". Both previews meet every technical criterion except signing and reboot testing.
+By the definition of done, Windows and macOS are not yet "supported": signing, reboot testing and maintainer approval are still open.
 
 ## 8. Remaining security risks
 
-1. No API authentication (local users can read telemetry); loopback-only.
-2. Keys are readable by root/Administrator and by the service account by design; no hardware-backed keys (TPM/Secure Enclave).
-3. Protected-state HMAC key still sits next to its state (SW-2026-007).
-4. `install.sh` from `main` is unverified (SW-2026-013).
-5. Legacy shell engine and modules remain in the tree (report-only now, not installed as services).
-6. Unsigned packages are vulnerable to substitution unless checksums are verified out of band.
-7. The composite-signature and sealed formats are SYSWATCH-specific (not interoperable standards).
-8. Linux service-side encryption is unavailable.
+1. API authentication is opt-in. Without it, any local user can read telemetry (loopback only).
+2. Keys are readable by root/Administrator and the service account by design; there are no hardware-backed keys.
+3. `install.sh` from `main` is unverified (SW-2026-013). Use packages.
+4. Legacy shell engine and modules remain in the tree (report-only, not installed as services).
+5. Unsigned packages can be substituted unless checksums are verified out of band.
+6. The composite-signature and sealed formats are SYSWATCH-specific.
+7. Enabling the Linux provider and building the Intel package fetch build tooling that is not hash-pinned (pip PEP 517 limitation).
 
 ## 9. Release blockers
 
 | Gate | Status |
 |---|---|
-| Windows Authenticode signing | **Blocked**: no certificate configured. Not faked |
-| macOS Developer ID signing + notarization + stapling | **Blocked**: no Apple Developer credentials. Not faked |
-| macOS x86_64 package | **Blocked**: no upstream wheel |
-| Reboot recovery test | Open |
-| Signed release tag, provenance attestation, independent artifact re-verification | Open (release workflow) |
-| Independent review/approval of this audit | Open: required before any publication |
+| Windows Authenticode signing | **Needs owner action:** add `SYSWATCH_SIGN_PFX_BASE64` / `SYSWATCH_SIGN_PFX_PASSWORD`; CI then signs and verifies. Not faked |
+| macOS Developer ID signing + notarization | **Needs owner action:** add the eight `APPLE_*` secrets (see release checklist); CI then signs, notarizes, staples and assesses. Not faked |
+| First real signing run | Open: the signing code has never executed; expect fixes (e.g. hardened-runtime entitlements) |
+| Reboot recovery | Open: needs a self-hosted or nested-virtualization runner |
+| Signed release tag + provenance attestation for Windows/macOS assets | Open: extend `release.yml` after signing works |
+| Maintainer review/approval of PR #53 | Open |
+
+Resolved since the first audit round: independent artifact re-verification, dashboard browser testing, Linux service-side encryption, local API authentication, protected-state key separation, and the macOS Intel build (experimental).
 
 ## 10. Exact next actions
 
-1. Review and merge the PR from `audit/security-crypto-platforms` after maintainer review (CI is green).
-2. Obtain an Authenticode certificate and an Apple Developer ID; add them as protected CI secrets; add signing and notarization steps gated on their presence.
-3. Add a reboot test (self-hosted or nested-virtualization runner) and a browser rendering test (Playwright) for the dashboard.
-4. Migrate the protected-state HMAC key to the key ring; add API token authentication for local multi-user hosts.
-5. Decide the Linux provider strategy (bundled venv in the deb vs. distro `python3-cryptography` ≥ 47).
-6. Extend `release.yml` to build, attest and publish Windows/macOS assets only after the lifecycle and signing gates pass.
+1. Review and merge PR #53 (CI green).
+2. Buy or obtain an Authenticode code-signing certificate and an Apple Developer Program membership. Add the secrets listed in `docs/release/RELEASE_CHECKLIST.md`, run the workflow, and fix anything the first real signing or notarization run reports.
+3. Run the reboot test on a self-hosted Windows and macOS machine (install, reboot, confirm `/api/health` and preserved evidence).
+4. Extend `release.yml` to attach the signed Windows/macOS assets with provenance to a `vX.Y.Z` release, as a pre-release until the reboot test passes.
+5. Optionally pin the PEP 517 build tooling for the Intel and Linux-provider paths, then promote the Intel build from experimental to preview.
