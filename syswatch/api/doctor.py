@@ -68,21 +68,22 @@ def _api_status(url: str | None) -> dict[str, Any]:
     try:
         parsed = urlsplit(url)
         host = parsed.hostname or ""
-        is_loopback = host.lower() == "localhost"
-        if not is_loopback:
-            try:
-                is_loopback = ipaddress.ip_address(host).is_loopback
-            except ValueError:
-                is_loopback = False
+        # Require a numeric loopback literal. Accepting the hostname "localhost"
+        # would depend on resolver configuration; accepting proxies could also
+        # send a nominally local request to a remote intermediary.
+        try:
+            is_loopback = ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            is_loopback = False
         if parsed.scheme != "http" or not is_loopback or parsed.username or parsed.password:
-            return _check("rejected", "health probe is restricted to unauthenticated HTTP on localhost/loopback")
+            return _check("rejected", "health probe is restricted to unauthenticated HTTP on a numeric loopback address")
         request = urllib.request.Request(url, headers={"Accept": "application/json"})
 
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 return None
 
-        opener = urllib.request.build_opener(NoRedirect)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
         with opener.open(request, timeout=2) as response:
             payload = json.load(response)
             if response.status == 200 and payload == EXPECTED_HEALTH:
