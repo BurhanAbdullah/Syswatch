@@ -46,13 +46,21 @@ class Baseline:
 
     def _save(self):
         payload = json.dumps({'version': 1, 'samples': self.samples[-MAX_SAMPLES:]}, indent=2)
-        tmp = self.state.with_suffix('.tmp')
-        tmp.write_text(payload)
+        # Unique, exclusively created temp file (audit SW-2026-008): a fixed
+        # '.tmp' name raced between concurrent dashboard requests and would
+        # follow a planted symlink.
+        import tempfile
+        fd, tmp = tempfile.mkstemp(prefix='.baseline-', dir=str(self.state.parent))
         try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-        tmp.replace(self.state)
+            with os.fdopen(fd, 'w') as handle:
+                handle.write(payload)
+            os.replace(tmp, self.state)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except FileNotFoundError:
+                pass
+            raise
 
     def observe(self, metrics):
         sample = {

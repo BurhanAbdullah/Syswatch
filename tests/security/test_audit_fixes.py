@@ -245,3 +245,17 @@ def test_no_runtime_artifacts_are_tracked():
         pytest.skip("not a git checkout")
     bad = [p for p in tracked if p.endswith((".pyc", ".db", ".log")) or "__pycache__/" in p]
     assert not bad, bad
+
+
+# --- SW-2026-008: behavioural baseline temp-file handling ---------------------
+
+def test_baseline_save_ignores_planted_tmp_symlink(tmp_path):
+    from behavioral_baseline import Baseline  # type: ignore
+    victim = tmp_path / "victim.txt"
+    victim.write_text("original")
+    state = tmp_path / "baseline.json"
+    (tmp_path / "baseline.tmp").symlink_to(victim)
+    baseline = Baseline(state)
+    baseline.observe({"cpu": 1, "memory": 2, "disk": 3, "processes": 4, "ports": [], "load": {"1m": 0}})
+    assert victim.read_text() == "original"
+    assert json.loads(state.read_text())["samples"]
