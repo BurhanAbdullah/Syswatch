@@ -10,6 +10,9 @@
 - Optional loopback health probe using `--check-api`.
 - Explicit report output with atomic replacement and owner-only file permissions.
 - Tests for read-only behavior, missing/invalid state, report permissions and honest limitations.
+- Standalone uninstall preserves `/var/lib/syswatch` by default; `--purge-data` is an explicit opt-in.
+- Debian package removal/purge preserves the service identity and local state by default.
+- Debian lifecycle regression test verifies a sentinel evidence file survives package purge.
 
 ## Existing protections observed on main before this change
 
@@ -32,9 +35,12 @@
 - Independent security audit.
 - Windows/macOS installer and lifecycle validation.
 
-## Important data-retention finding
+## Data retention behavior
 
-The existing standalone uninstall script and Debian package purge path remove `/var/lib/syswatch`. That is destructive to local state. The reliability patch must change the default uninstall behavior to preserve state and require an explicit opt-in for data deletion. Package lifecycle tests must be updated to assert this behavior and clean their disposable test state explicitly.
+- Standalone `sudo syswatch uninstall` removes application files and service wrappers but preserves `/var/lib/syswatch` and the service identity.
+- Standalone `sudo syswatch uninstall --purge-data` explicitly deletes local state and removes the service identity.
+- Debian package `remove` and `purge` remove service binaries/unit but preserve `/var/lib/syswatch` and its service identity. This is intentionally safer than implicit evidence deletion.
+- To permanently delete retained data after package removal, back up anything needed and explicitly remove `/var/lib/syswatch`.
 
 ## Running diagnostics
 
