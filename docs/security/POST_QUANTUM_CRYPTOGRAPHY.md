@@ -88,8 +88,8 @@ pyca/cryptography 51.0.1 does not expose SLH-DSA, and SYSWATCH will not write it
 ## Compatibility and limitations
 
 - Validated on Linux x86_64, Windows x64 (windows-2025) and macOS arm64 (macos-15) in CI, with cross-platform fixtures. The same envelope and sealed blob decrypt on all three.
-- **macOS Intel: not available.** pyca/cryptography 51.0.1 publishes no macOS x86_64 wheel.
-- **Linux service:** the provider is not available to `/usr/bin/python3` on Ubuntu 24.04 (see ENCRYPTION_ARCHITECTURE.md).
+- **macOS Intel: experimental.** There is no upstream x86_64 wheel; CI builds the provider from source against OpenSSL 3.5.10 and passes all tests.
+- **Linux service:** opt-in provider via `scripts/linux_crypto.sh`; the default `/usr/bin/python3` service has no PQ provider.
 - **No FIPS 140 validation.** The OpenSSL module bundled in the wheel is not a validated module deployment.
 
 ## Migration

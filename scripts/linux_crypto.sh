@@ -26,7 +26,7 @@ die() { echo "SYSWATCH crypto: $*" >&2; exit 1; }
 getent group syswatch >/dev/null || die "the syswatch group does not exist (install SYSWATCH first)"
 
 wait_health() {
-  for _ in $(seq 1 30); do
+  for _ in $(seq 1 60); do
     curl -fsS --max-time 2 http://127.0.0.1:8080/api/health 2>/dev/null | grep -q '"agent": "online"' && return 0
     sleep 1
   done
@@ -71,6 +71,7 @@ ExecStart=$VENV/bin/python $APP/syswatch/api/server.py
 CONF
     chmod 0644 "$DROPIN.tmp"; mv -f "$DROPIN.tmp" "$DROPIN"
     systemctl daemon-reload
+    systemctl reset-failed syswatch.service 2>/dev/null || true  # several admin restarts can hit StartLimitBurst
     systemctl restart syswatch.service
     wait_health
     curl -fsS http://127.0.0.1:8080/api/crypto | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['provider']['post_quantum_ready'], d; print(json.dumps(d, indent=2))"
@@ -85,6 +86,7 @@ CONF
     rmdir "$DROPIN_DIR" 2>/dev/null || true
     rm -rf /opt/syswatch-crypto
     systemctl daemon-reload
+    systemctl reset-failed syswatch.service 2>/dev/null || true  # several admin restarts can hit StartLimitBurst
     systemctl restart syswatch.service
     wait_health
     echo "SYSWATCH crypto provider disabled; keys preserved in $KEYS."

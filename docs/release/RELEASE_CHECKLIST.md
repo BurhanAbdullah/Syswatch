@@ -17,7 +17,7 @@ Implementation and release approval are separate. Building a package does not ap
 | Linux amd64 | `syswatch_<v>_amd64.deb` | existing release workflow |
 | Windows x64 | `SYSWATCH-Setup-x64.exe`, `SYSWATCH-Windows-x64.zip` | lifecycle green; **Authenticode signing** |
 | macOS arm64 | `SYSWATCH-macOS-arm64.pkg` | lifecycle green; **Developer ID Installer signing + notarization + stapling** |
-| macOS x86_64 | — | **Blocked**: no x86_64 wheel for pyca/cryptography 51.0.1 |
+| macOS x86_64 (experimental) | `SYSWATCH-macOS-x86_64.pkg` | Source-built provider; lifecycle green on `macos-15-intel`; requires macOS 15+; same signing gates. Pin the build tooling before promoting it |
 
 For every artifact:
 - [ ] SHA-256 in `SHA256SUMS.txt`, re-verified after download from the release
@@ -27,6 +27,16 @@ For every artifact:
 - [ ] Version, architecture, build id and supported OS versions stated in the release notes
 
 ## 4. Signing (never with invented certificates)
+
+CI already contains the signing steps. They activate only when these repository secrets exist (Settings → Secrets and variables → Actions):
+
+| Secret | Used by |
+|---|---|
+| `SYSWATCH_SIGN_PFX_BASE64`, `SYSWATCH_SIGN_PFX_PASSWORD` | `packaging/windows/sign.ps1`: signs `syswatch.exe` and the setup program, then `signtool verify /pa` |
+| `APPLE_APP_CERT_P12_BASE64`, `APPLE_INSTALLER_CERT_P12_BASE64`, `APPLE_CERT_PASSWORD`, `APPLE_APP_IDENTITY`, `APPLE_INSTALLER_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | `packaging/macos/sign_and_notarize.sh`: hardened-runtime codesign of every Mach-O, productsign, `notarytool --wait`, staple, `spctl` |
+
+Without the secrets, builds print `UNSIGNED` and record `signed: false` in `build-manifest.json`, and the verification job raises a warning. These signing paths have **not been executed yet** (no credentials). Expect to fix issues on their first real run, for example hardened-runtime entitlements for the embedded Python. Inno Setup's generated uninstaller (`unins000.exe`) is signed only once the installer script adds a `SignTool=` directive.
+
 - [ ] Windows: Authenticode certificate held in a protected CI secret/HSM; `signtool verify /pa /v` passes
 - [ ] macOS: `productsign` with Developer ID Installer; `xcrun notarytool submit --wait` returns *Accepted*; `xcrun stapler staple`; `spctl -a -vv -t install` passes
 - [ ] If credentials are unavailable: publish nothing, or publish a **pre-release** labelled "UNSIGNED TEST BUILD" with the gate listed as open

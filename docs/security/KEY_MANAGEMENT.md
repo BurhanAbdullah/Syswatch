@@ -46,7 +46,7 @@ The LaunchDaemon runs as the hidden, non-login `_syswatch` account, which has no
 
 ## Administration examples
 
-Linux. CLI use needs the provider in a venv; the service cannot use it (see ENCRYPTION_ARCHITECTURE.md):
+Linux service: `sudo scripts/linux_crypto.sh enable --state-encryption` creates `/etc/syswatch/keys` (root:syswatch 2750) and the first key. Linux CLI-only use from a venv:
 
 ```bash
 python3 -m venv ~/.venvs/syswatch-crypto

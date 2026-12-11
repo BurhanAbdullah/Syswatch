@@ -20,5 +20,7 @@
 | Known answers | GCM TC16, RFC 8439, ACVP ML-KEM/ML-DSA, X-Wing draft | `tests/cryptography` | CI | CI | CI |
 | Cross-platform interop | committed envelope + sealed fixtures decrypt on every OS | `test_aead_envelope.py`, `test_pq_protocols.py` | CI | CI | CI |
 | Privilege model | service account identity and privileges | lifecycle scripts | existing Ubuntu systemd gate | CI | CI |
-| API access control | — (no auth by design; loopback-only) | — | — | — | — |
+| API access control | Opt-in bearer token: 401 without/wrong token, health public, fail closed on bad token file | `tests/security/test_api_auth.py`, `tests/linux/crypto_service_lifecycle.sh` | CI (unit + real systemd) | CI (unit) | CI (unit) |
+| Dashboard rendering + output encoding | Chromium/Firefox/WebKit × desktop/tablet/phone under the real CSP; injected markup rendered as text; no console errors; no horizontal overflow; token prompt | `tests/browser/test_dashboard_render.py` | CI | — | — |
+| Artifact integrity | Fresh runner re-downloads artifacts, re-hashes, checks manifest commit and file magic | `platforms.yml` `verify-artifacts` | CI | CI artifacts | CI artifacts |
 | Penetration testing | **not performed** | — | — | — | — |

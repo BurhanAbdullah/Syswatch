@@ -1,6 +1,6 @@
 # macOS Installation (preview, unsigned, not notarized)
 
-**Status:** preview build for **Apple Silicon (arm64), macOS 13+**. Validated in CI on GitHub-hosted **macOS 15 arm64** VMs (`macos-15`) by `tests/macos/lifecycle.sh`. **Not signed with a Developer ID and not notarized.** macOS 13/14 and Intel Macs have not been validated. **Intel (x86_64) packages are not produced**, because the cryptography dependency (pyca/cryptography 51.0.1) publishes no macOS x86_64 wheel.
+**Status:** preview build for **Apple Silicon (arm64), macOS 13+**. Validated in CI on GitHub-hosted **macOS 15 arm64** VMs (`macos-15`) by `tests/macos/lifecycle.sh`. **Not signed with a Developer ID and not notarized.** macOS 13/14 and Intel Macs have not been validated. **Intel (x86_64): experimental.** pyca/cryptography 51.0.1 publishes no macOS x86_64 wheel, so CI builds it from the hash-pinned source release against Homebrew OpenSSL 3.5 on a `macos-15-intel` VM. That build passes the crypto/adapter tests and the full 16-check package lifecycle. It is still experimental: PEP 517 build tooling is not hash-pinned, the bundled OpenSSL comes from Homebrew, and the package requires the build host's macOS major version (15) or newer.
 
 ## What gets installed
 

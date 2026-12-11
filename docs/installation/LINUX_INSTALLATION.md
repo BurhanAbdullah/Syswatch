@@ -15,7 +15,18 @@ sudo syswatch uninstall --purge-data             # also deletes state
 
 ## Optional cryptography tools on Linux
 
-The service uses the system `/usr/bin/python3`. On Ubuntu 24.04 that interpreter cannot provide ML-KEM/ML-DSA (`python3-cryptography` is 41.x), so **service-side state encryption is not available in the Linux package.** The `syswatch crypto` tools work from a virtual environment:
+By default the service uses the system `/usr/bin/python3`, which on Ubuntu 24.04 cannot provide ML-KEM/ML-DSA (`python3-cryptography` is 41.x). You can opt in to a hash-pinned provider for the service:
+
+```bash
+sudo apt install python3-venv
+sudo scripts/linux_crypto.sh enable --state-encryption   # venv in /opt/syswatch-crypto, keys in /etc/syswatch/keys
+sudo scripts/linux_crypto.sh status
+sudo scripts/linux_crypto.sh disable                     # keys kept; encrypted state then reads as UNKNOWN (fail closed)
+```
+
+This adds a systemd drop-in that swaps only the interpreter. The unit's sandbox, account and state directory are unchanged, and the `syswatch signal` bridge uses the same settings. It is validated on real systemd in CI (`tests/linux/crypto_service_lifecycle.sh`, 9 checks): encrypted evidence written by `sudo syswatch signal` and read by the service; survives restart; the service account cannot modify keys; disable fails closed; re-enable recovers; package removal deletes the drop-in and venv and keeps the keys. Network access to PyPI is required at enable time.
+
+The `syswatch crypto` tools also work from any virtual environment:
 
 ```bash
 python3 -m venv ~/.venvs/syswatch-crypto
@@ -24,3 +35,13 @@ python3 -m venv ~/.venvs/syswatch-crypto
 ```
 
 Use them to encrypt or seal exported reports and to manage keys. See [KEY_MANAGEMENT.md](../security/KEY_MANAGEMENT.md).
+
+## API authentication (multi-user hosts)
+
+```bash
+sudo syswatch token create /etc/syswatch/api.token --group && sudo chgrp syswatch /etc/syswatch/api.token
+sudo systemctl edit syswatch   # add: [Service]  Environment=SYSWATCH_API_TOKEN_FILE=/etc/syswatch/api.token
+sudo systemctl restart syswatch
+```
+
+Once enabled, every `/api/*` route except `/api/health` requires `Authorization: Bearer <token>`, and the dashboard asks for the token once per browser session. A missing or unsafe token file (wrong permissions, too short) stops the service from starting, so it fails closed.

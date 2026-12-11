@@ -28,6 +28,7 @@ Branch `audit/security-crypto-platforms`, based on `main@fcc3156`. Finding IDs r
 | Safe subprocess execution | Argument lists only, no `shell=True`; secrets passed to `security` on stdin |
 | Loopback-only API | Enforced in code |
 | Authentication for remote management | Remote management **unsupported**; binding is refused instead |
+| Local API authentication | Opt-in bearer token (`SYSWATCH_API_TOKEN_FILE`, `syswatch token create`); tested in unit tests, on real systemd and in three browser engines |
 | Secure error handling | Crypto errors never include key material; the CLI reports errors without tracebacks (tested) |
 | Audit logging | Windows event log (service start/stop) + rotating service log; macOS daemon log; Linux journald. A tamper-evident audit trail is **not** implemented |
 | Configuration validation | Port/host, encryption mode, key backend, DPAPI scope, key dir ≠ state dir |
@@ -37,5 +38,5 @@ Branch `audit/security-crypto-platforms`, based on `main@fcc3156`. Finding IDs r
 ## Not changed (deliberately)
 
 - The `scan` path remains broken and fail-closed (SW-2026-010); re-enabling the legacy shell engine needs its own review.
-- `protected_state_store` still keeps its HMAC key next to its state (SW-2026-007). Migrating it to the key ring changes an established on-disk contract and is tracked as a follow-up.
+- `protected_state_store` (used only by tests and the native build list, not by the running service) can now keep its HMAC key in a separate `key_directory` (SW-2026-007). The default stays co-located for compatibility.
 - Linux service packaging is unchanged (rule: keep the Linux install behaviour intact).

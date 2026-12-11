@@ -42,7 +42,8 @@ See [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md). Summary: random 256-bit keys with ra
 |---|---|---|
 | Windows x64 (installer) | Yes (bundled) | Yes: written by an Administrator, decrypted by the LocalService service via machine-scope DPAPI (`tests/windows/lifecycle.ps1`) |
 | macOS arm64 (pkg) | Yes (bundled) | Yes: root-managed key, `_syswatch` daemon (`tests/macos/lifecycle.sh`) |
-| Linux (deb / install.sh) | **No.** The service uses `/usr/bin/python3`, and Ubuntu 24.04's `python3-cryptography` (41.x) lacks ML-KEM/ML-DSA | CLI only, via a venv. Service-side encryption on Linux is a documented limitation |
+| Linux (deb / install.sh) | Opt-in: `sudo scripts/linux_crypto.sh enable [--state-encryption]` (hash-pinned venv via systemd drop-in). The default service uses `/usr/bin/python3`, whose distro `python3-cryptography` 41.x lacks ML-KEM/ML-DSA | Yes, on real systemd (`tests/linux/crypto_service_lifecycle.sh`): bridge-written encrypted state read by the service; disable fails closed |
+| macOS x86_64 (experimental) | Yes (provider built from source) | Yes, same 16-check lifecycle on `macos-15-intel` |
 
 ## Backup and recovery
 

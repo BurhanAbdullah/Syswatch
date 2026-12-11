@@ -29,7 +29,7 @@ Scope: the SYSWATCH monitoring service, CLI, local API and dashboard, the key ri
 |---|---|---|---|
 | T1 | Remote attacker reaches the API (I, E) | Loopback-only bind enforced in code on every platform (`validate_bind`); Windows lifecycle test checks the listener address | Remote management unsupported; use an SSH tunnel |
 | T2 | Malicious web page drives the API via DNS rebinding or CSRF (S, T) | Host allowlist, Origin check on POST, CSP `frame-ancestors 'none'` | None known |
-| T3 | Local unprivileged user reads telemetry (I) | Accepted: no API authentication. On Linux most data is already in `/proc` | Medium on multi-user hosts. Local auth is a roadmap item |
+| T3 | Local unprivileged user reads telemetry (I) | Opt-in bearer token (`SYSWATCH_API_TOKEN_FILE`) on every `/api/*` route except health; constant-time compare; unsafe or missing token file stops the service from starting | Off by default (single-user hosts). Without it, the Linux data exposed is mostly already in `/proc` |
 | T4 | Monitoring code mutates the host (D) | Response engine is report-only; containment only through the authorization broker; tests assert no `sudo`/`ufw`/`kill` | Legacy scripts remain in the tree (not installed as services) |
 | T5 | Evidence tampering or loss through concurrent writers, corruption or symlinks (T, D) | Locked atomic writes, quarantine of corrupt state, symlink refusal, bounded sizes | Root can still alter evidence |
 | T6 | Offline theft of evidence (disk image, backup copy) (I) | Opt-in AES-256-GCM state encryption; key kept outside the state directory | Encryption is opt-in. A host compromise exposes the key |

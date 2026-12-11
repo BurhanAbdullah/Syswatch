@@ -17,6 +17,7 @@ cleanup() {
 }
 trap cleanup EXIT
 healthy() { curl -fsS --max-time 2 "$URL/api/health" 2>/dev/null | grep -q '"agent": "online"'; }
+restart() { systemctl reset-failed syswatch.service 2>/dev/null || true; systemctl restart syswatch.service; wait_health; }
 wait_health() { for _ in $(seq 1 30); do healthy && return 0; sleep 1; done; fail "service not healthy"; }
 json() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {}, {'d': d}))" "$1"; }
 agent_has() {
@@ -33,7 +34,7 @@ pass "deb installed; stdlib-only service healthy"
 [[ "$(curl -fsS "$URL/api/crypto" | json "d['provider'].get('post_quantum_ready', False)")" == False ]] || fail "default service unexpectedly post-quantum ready"
 pass "default Linux service has no post-quantum provider (system python3: $(curl -fsS "$URL/api/crypto" | json "d['provider'].get('library_version', 'none')"))"
 
-bash "$ROOT/scripts/linux_crypto.sh" enable --state-encryption >/dev/null
+bash "$ROOT/scripts/linux_crypto.sh" enable --state-encryption >/dev/null || fail "enable failed"
 wait_health
 PID="$(systemctl show -p MainPID --value syswatch.service)"
 [[ "$(readlink -f /proc/$PID/exe)" == /opt/syswatch-crypto/venv/bin/python* || "$(tr '\0' ' ' < /proc/$PID/cmdline)" == /opt/syswatch-crypto/venv/bin/python* ]] || fail "service not using venv interpreter"
@@ -52,26 +53,26 @@ head -c 4 /var/lib/syswatch/agent_state.json | grep -q SWE1 || fail "state not e
 if grep -q linux-marker-1 /var/lib/syswatch/agent_state.json; then fail "plaintext at rest"; fi
 [[ "$(stat -c %U /var/lib/syswatch/agent_state.json)" == syswatch ]] || fail "state owned by root"
 [[ "$(agent_has linux-marker-1)" == True ]] || fail "service cannot read bridge-written encrypted state"
-systemctl restart syswatch.service; wait_health
+restart
 [[ "$(agent_has linux-marker-1)" == True ]] || fail "encrypted evidence lost on restart"
 pass "sudo signal bridge writes encrypted state as syswatch; service reads it; survives restart"
 
 syswatch token create /etc/syswatch/api.token --group >/dev/null
 chgrp syswatch /etc/syswatch/api.token
 printf '[Service]\nEnvironment=SYSWATCH_API_TOKEN_FILE=/etc/syswatch/api.token\n' > /etc/systemd/system/syswatch.service.d/60-token.conf
-systemctl daemon-reload; systemctl restart syswatch.service; wait_health
+systemctl daemon-reload; restart
 TOKEN="$(cat /etc/syswatch/api.token)"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/agent")" == 401 ]] || fail "API open without token"
 [[ "$(agent_has linux-marker-1 "$TOKEN")" == True ]] || fail "token rejected"
-rm -f /etc/systemd/system/syswatch.service.d/60-token.conf; systemctl daemon-reload; systemctl restart syswatch.service; wait_health
+rm -f /etc/systemd/system/syswatch.service.d/60-token.conf; systemctl daemon-reload; restart
 pass "API token authentication enforced on the real service (health stays public)"
 
-bash "$ROOT/scripts/linux_crypto.sh" disable >/dev/null 2>&1
+bash "$ROOT/scripts/linux_crypto.sh" disable >/dev/null || fail "disable failed"
 wait_health
 [[ "$(curl -fsS "$URL/api/agent" | json "d['level']")" == UNKNOWN ]] || fail "disabled provider did not fail closed"
 head -c 4 /var/lib/syswatch/agent_state.json | grep -q SWE1 || fail "encrypted state was overwritten"
 pass "provider disabled: service fails closed (UNKNOWN), encrypted evidence untouched"
-bash "$ROOT/scripts/linux_crypto.sh" enable --state-encryption >/dev/null
+bash "$ROOT/scripts/linux_crypto.sh" enable --state-encryption >/dev/null || fail "enable failed"
 wait_health
 [[ "$(agent_has linux-marker-1)" == True ]] || fail "re-enable did not recover evidence"
 pass "re-enable recovers encrypted evidence with the preserved key"
