@@ -57,6 +57,18 @@ run_signal_bridge() {
     mkdir -p "$state_dir"
   fi
   export SYSWATCH_STATE_DIR="$state_dir"
+  # Audit finding SW-2026-004: when run via sudo, write evidence as the
+  # service account. Root-owned state files would otherwise lock the
+  # unprivileged service out of its own state directory.
+  if [[ "$(id -u)" -eq 0 ]] && getent passwd syswatch >/dev/null 2>&1; then
+    if command -v runuser >/dev/null 2>&1; then
+      exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$state_dir" "$ROOT/syswatch/agents/feed_signal.sh" "$@"
+    elif command -v setpriv >/dev/null 2>&1; then
+      exec setpriv --reuid=syswatch --regid=syswatch --init-groups -- env SYSWATCH_STATE_DIR="$state_dir" "$ROOT/syswatch/agents/feed_signal.sh" "$@"
+    fi
+    echo "SYSWATCH: cannot drop privileges to the syswatch account (runuser/setpriv missing); refusing to write state as root." >&2
+    exit 1
+  fi
   exec "$ROOT/syswatch/agents/feed_signal.sh" "$@"
 }
 

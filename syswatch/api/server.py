@@ -45,8 +45,37 @@ except Exception:
     license_mod = None
 
 HOST = os.environ.get('SYSWATCH_HOST', '127.0.0.1')
-PORT = int(os.environ.get('SYSWATCH_PORT', '8080'))
+try:
+    PORT = int(os.environ.get('SYSWATCH_PORT', '8080'))
+except ValueError:
+    PORT = -1
 LOOPBACK_HOSTS = {'127.0.0.1', 'localhost', '[::1]'}
+
+
+def validate_bind(host, port):
+    """Refuse any non-loopback listener (audit finding SW-2026-002).
+
+    The management API has no authentication and no TLS. Binding it to a
+    routable address would expose process, network and evidence data and
+    the scan endpoint to the network: the Host-header check is not an
+    access control against a remote client, which controls that header.
+    Remote management is therefore unsupported and fails closed.
+    """
+    import ipaddress
+    if not isinstance(port, int) or not 1 <= port <= 65535:
+        raise SystemExit('SYSWATCH: SYSWATCH_PORT must be an integer between 1 and 65535')
+    value = (host or '').strip().strip('[]').lower()
+    if value == 'localhost':
+        return
+    try:
+        if ipaddress.ip_address(value).is_loopback:
+            return
+    except ValueError:
+        pass
+    raise SystemExit(
+        f'SYSWATCH: refusing to bind the unauthenticated management API to non-loopback address {host!r}. '
+        'Remote access is not supported; use an authenticated, encrypted tunnel (for example SSH port forwarding).'
+    )
 
 
 def host_is_local(value):
@@ -417,5 +446,6 @@ if __name__ == '__main__':
         raise
     except Exception as exc:
         print(f'[SYSWATCH] startup checks unavailable: {exc}')
+    validate_bind(HOST, PORT)
     print(f'SYSWATCH PRO dashboard: http://{HOST}:{PORT}')
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

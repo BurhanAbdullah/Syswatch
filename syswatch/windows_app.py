@@ -53,5 +53,6 @@ if __name__ == "__main__":
         raise
     except Exception as exc:
         print(f"[SYSWATCH] startup checks unavailable: {exc}")
+    server.validate_bind(server.HOST, server.PORT)
     print(f"SYSWATCH Windows dashboard: http://{server.HOST}:{server.PORT}")
     server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler).serve_forever()

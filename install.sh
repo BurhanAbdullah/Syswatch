@@ -216,6 +216,10 @@ cat > "$SIGNAL_BIN" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 export SYSWATCH_STATE_DIR="${SYSWATCH_STATE_DIR:-/var/lib/syswatch}"
+# Drop to the service account when invoked as root (audit SW-2026-004).
+if [ "$(id -u)" -eq 0 ] && getent passwd syswatch >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
+  exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$SYSWATCH_STATE_DIR" /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
+fi
 exec /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
 EOF
 chmod 0755 "$SIGNAL_BIN"
