@@ -62,8 +62,12 @@ def test_live_windows_metrics_and_processes():
     m = win.metrics()
     assert "Windows" in m["platform"] and 0 <= m["cpu"] <= 100 and 0 <= m["memory"] <= 100
     assert m["uptime_seconds"] > 0 and m["processes"] > 5
-    procs = win.process_lineage(100)
+    procs = win.process_lineage(1000)
     assert procs and all(isinstance(p["ppid"], int) for p in procs)
+    me = [p for p in procs if p["pid"] == os.getpid()]
+    assert me and me[0]["ppid"] == os.getppid() and me[0]["exe"].lower().endswith("python.exe")
+    native = win._toolhelp_processes(1000)
+    assert native and len(native) == len(procs)  # Toolhelp32 path, not the PowerShell fallback
     assert m["firewall"]["backend"] == "windows-defender-firewall"
 
 

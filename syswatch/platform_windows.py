@@ -153,18 +153,66 @@ def load_metrics() -> dict:
     return {"1m": 0, "5m": 0, "15m": 0}
 
 
-def process_lineage(limit: int = 250) -> list[dict]:
-    # WMIC is removed from newer Windows builds. CIM returns parent PIDs and
-    # executable paths without elevation (paths of protected processes stay
-    # empty for a non-administrative service account; they are not guessed).
+def _toolhelp_processes(limit: int) -> list[dict] | None:
+    """Enumerate processes with the Toolhelp32 API (no elevation, no PowerShell/WMI).
+
+    Executable paths come from QueryFullProcessImageNameW with
+    PROCESS_QUERY_LIMITED_INFORMATION; protected or other-session processes
+    that refuse it keep their image name only (never guessed).
+    """
+    try:
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    except (AttributeError, OSError):
+        return None
+
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
+                    ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", wintypes.LONG), ("dwFlags", wintypes.DWORD),
+                    ("szExeFile", wintypes.WCHAR * 260)]
+
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                     ctypes.POINTER(wintypes.DWORD)]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if not snapshot or snapshot == wintypes.HANDLE(-1).value:
+        return None
+    result = []
+    try:
+        entry = PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+        ok = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+        while ok and len(result) < limit:
+            pid, name, exe = int(entry.th32ProcessID), entry.szExeFile, entry.szExeFile
+            handle = kernel32.OpenProcess(0x1000, False, pid) if pid else None  # PROCESS_QUERY_LIMITED_INFORMATION
+            if handle:
+                buf = ctypes.create_unicode_buffer(1024)
+                size = wintypes.DWORD(len(buf))
+                if kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
+                    exe = buf.value
+                kernel32.CloseHandle(handle)
+            result.append({"pid": pid, "ppid": int(entry.th32ParentProcessID), "state": "running", "name": name,
+                           "exe": exe, "user": "unresolved", "start_time": 0})
+            ok = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        kernel32.CloseHandle(snapshot)
+    return result
+
+
+def _cim_processes(limit: int) -> list[dict]:
     ps = (
         "Get-CimInstance Win32_Process | Select-Object -First %d ProcessId,ParentProcessId,Name,ExecutablePath | "
         "ConvertTo-Csv -NoTypeInformation"
     ) % max(1, min(limit, 250))
-    output = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=8)
-    if not output:
-        return []
-    rows = output.splitlines()
+    rows = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=8).splitlines()
     if len(rows) < 2:
         return []
     header = [x.strip('"') for x in rows[0].split(",")]
@@ -175,19 +223,29 @@ def process_lineage(limit: int = 250) -> list[dict]:
             continue
         item = dict(zip(header, parts))
         try:
-            pid = int(item.get("ProcessId", "0"))
-            ppid = int(item.get("ParentProcessId", "0") or 0)
+            pid, ppid = int(item.get("ProcessId", "0")), int(item.get("ParentProcessId", "0") or 0)
         except ValueError:
             continue
-        result.append({
-            "pid": pid, "ppid": ppid, "state": "running", "name": item.get("Name", "unknown"),
-            "exe": item.get("ExecutablePath") or item.get("Name", "unknown"), "user": "unresolved", "start_time": 0,
-        })
+        result.append({"pid": pid, "ppid": ppid, "state": "running", "name": item.get("Name", "unknown"),
+                       "exe": item.get("ExecutablePath") or item.get("Name", "unknown"), "user": "unresolved",
+                       "start_time": 0})
+    return result
+
+
+def process_lineage(limit: int = 250) -> list[dict]:
+    # Toolhelp32 works for an unprivileged service account; CIM via PowerShell is a fallback only
+    # (it returned nothing when run as NT AUTHORITY\LocalService in CI).
+    result = _toolhelp_processes(limit)
+    if not result:
+        result = _cim_processes(limit)
     result.sort(key=lambda x: (x["ppid"], x["pid"]))
     return result
 
 
 def process_count() -> int:
+    native = _toolhelp_processes(100000)
+    if native:
+        return len(native)
     return len([line for line in _run(["tasklist", "/fo", "csv", "/nh"], timeout=5).splitlines() if line.strip()])
 
 
