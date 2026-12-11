@@ -103,18 +103,12 @@ set -e
 SYSTEMD_ACTIVE=0
 if [ -d /run/systemd/system ] && [ "$(cat /proc/1/comm 2>/dev/null || true)" = "systemd" ]; then SYSTEMD_ACTIVE=1; fi
 case "${1:-}" in
-  remove)
+  remove|purge)
     if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl disable --now syswatch.service 2>/dev/null || true; fi
     rm -f /etc/systemd/system/syswatch.service /usr/local/bin/syswatch /usr/local/bin/syswatch-signal
     if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl daemon-reload 2>/dev/null || true; fi
-    ;;
-  purge)
-    if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl disable --now syswatch.service 2>/dev/null || true; fi
-    rm -f /etc/systemd/system/syswatch.service /usr/local/bin/syswatch /usr/local/bin/syswatch-signal
-    rm -rf /var/lib/syswatch
-    if getent passwd syswatch >/dev/null; then userdel syswatch 2>/dev/null || true; fi
-    if getent group syswatch >/dev/null; then groupdel syswatch 2>/dev/null || true; fi
-    if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl daemon-reload 2>/dev/null || true; fi
+    # Deliberately preserve /var/lib/syswatch and its service identity on
+    # package removal/purge. Data deletion must be an explicit operator action.
     ;;
 esac
 EOF
@@ -123,5 +117,5 @@ chmod 0755 "$ROOT/DEBIAN"
 
 OUTPUT="syswatch_${VERSION}_amd64.deb"
 SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" dpkg-deb --build --root-owner-group "$ROOT" "$OUTPUT" >/dev/null
-printf 'SYSWATCH %s\nCommit %s\nSource-Date-Epoch %s\n' "$VERSION" "$(git rev-parse "$SOURCE_REF")" > RELEASE-METADATA.txt
+printf 'SYSWATCH %s\nCommit %s\nSource-Date-Epoch %s\n' "$VERSION" "$(git rev-parse "$SOURCE_REF")" "$SOURCE_DATE_EPOCH" > RELEASE-METADATA.txt
 sha256sum "$OUTPUT" > SHA256SUMS
