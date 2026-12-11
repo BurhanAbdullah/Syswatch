@@ -8,9 +8,11 @@
 #>
 param(
   [Parameter(Mandatory = $true)][ValidateSet('Install', 'Uninstall', 'Purge')][string]$Action,
-  [string]$AppDir = (Split-Path -Parent $PSScriptRoot)
+  [string]$AppDir = ''
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults; resolve it here.
+if (-not $AppDir) { $AppDir = Split-Path -Parent $PSScriptRoot }
 $Name = 'SYSWATCH'
 $Data = Join-Path $env:ProgramData 'SYSWATCH'
 $LogDir = Join-Path $Data 'logs'
