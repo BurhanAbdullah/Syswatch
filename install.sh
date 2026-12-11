@@ -279,7 +279,7 @@ if [[ "$PURGE_DATA" -eq 1 ]]; then
   echo "SYSWATCH application and local state removed."
 else
   echo "SYSWATCH application removed; local state preserved at /var/lib/syswatch."
-  echo "To explicitly delete it later: sudo syswatch-purge-data (or remove /var/lib/syswatch manually)."
+  echo "To explicitly delete it later, back up any needed evidence first, then run: sudo rm -rf /var/lib/syswatch"
 fi
 systemctl daemon-reload
 EOF
