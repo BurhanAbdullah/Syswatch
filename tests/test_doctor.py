@@ -59,7 +59,7 @@ def test_doctor_does_not_claim_config_or_detection_validation(tmp_path):
 def test_doctor_rejects_non_loopback_health_probe_without_network_access():
     result = _api_status("https://example.com/api/health")
     assert result["status"] == "rejected"
-    assert "localhost/loopback" in result["details"]
+    assert "numeric loopback" in result["details"]
 
 
 def test_doctor_marks_configuration_schema_as_not_assessed(tmp_path):
@@ -72,4 +72,4 @@ def test_doctor_rejects_hostname_to_avoid_resolver_and_proxy_routing():
     result = _api_status("http://localhost:8080/api/health")
     assert result["status"] == "rejected"
     assert "numeric loopback" in result["details"]
-\n
+
