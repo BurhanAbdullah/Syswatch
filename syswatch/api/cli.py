@@ -87,8 +87,15 @@ def main(argv: list[str]) -> int:
         return run_doctor(argv[1:])
     if command == "license":
         return run_license(argv[1:])
+    if command == "crypto":
+        try:
+            from syswatch.security.cli import main as run_crypto
+        except ImportError as exc:  # optional component
+            print(f"SYSWATCH crypto is unavailable: {exc}", file=sys.stderr)
+            return 1
+        return run_crypto(argv[1:])
     if command in {"help", "-h", "--help"}:
-        print("Usage: syswatch <start|stop|restart|status|health|dashboard|open|logs|scan|demo|signal|license|version|doctor|uninstall>")
+        print("Usage: syswatch <start|stop|restart|status|health|dashboard|open|logs|scan|demo|signal|license|crypto|version|doctor|uninstall>")
         return 0
     print(f"Unknown internal command: {command}", file=sys.stderr)
     return 2

@@ -13,7 +13,7 @@ test -x "$launcher"
 bash -n "$launcher"
 
 help_out="$($launcher --help)"
-for command_name in start stop restart status health dashboard open logs scan demo signal version doctor uninstall help; do
+for command_name in start stop restart status health dashboard open logs scan demo signal license crypto version doctor uninstall help; do
   grep -Fq "  ${command_name} " <<<"$help_out"
 done
 

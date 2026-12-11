@@ -340,6 +340,31 @@ def policy_evidence():
     return policy_evaluate(evidence[:256])
 
 
+def crypto_status():
+    """Read-only cryptography status: provider, algorithms, key ids. Never key material."""
+    try:
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from syswatch.security import provider_status
+    except Exception:
+        return {'provider': {'available': False}, 'state_encryption': 'UNAVAILABLE'}
+    result = {'provider': provider_status(),
+              'state_encryption': os.environ.get('SYSWATCH_STATE_ENCRYPTION') or 'disabled'}
+    if result['provider'].get('available'):
+        try:
+            from syswatch.security.keystore import KeyRing
+            ring = KeyRing()
+            if ring.exists():
+                result['key_ring'] = {'backend': ring.backend.name,
+                                      'active': {i.kind: i.kid for i in ring.list() if i.status == 'active'},
+                                      'rotation_due': ring.rotation_due()}
+            else:
+                result['key_ring'] = {'backend': ring.backend.name, 'initialized': False}
+        except Exception as exc:
+            result['key_ring'] = {'error': type(exc).__name__}
+    return result
+
+
 def run_scan():
     engine = ROOT / 'core' / 'engine.sh'
     if not engine.exists():
@@ -410,6 +435,8 @@ class Handler(BaseHTTPRequestHandler):
             if integrity_verify is None:
                 return self.send_json({'status': 'unavailable'})
             return self.send_json(integrity_verify.verify(ROOT).to_dict())
+        if path == '/api/crypto':
+            return self.send_json(crypto_status())
         if path == '/api/license':
             if license_mod is None:
                 return self.send_json({'edition': 'unknown'})

@@ -88,11 +88,15 @@ jobs:
                   else:
                       continue
                   for name in names:
+                      # syswatch/security is the single, documented exception: it may
+                      # import the hash-pinned pyca/cryptography provider.
+                      if name == 'cryptography' and path.parts[:2] == ('syswatch', 'security'):
+                          continue
                       if name not in allowed and name not in local_modules:
                           external.append(f'{path}: {name}')
           if external:
               print('Unexpected non-stdlib application imports:')
               print('\n'.join(sorted(set(external))))
               raise SystemExit(1)
-          print('Application runtime imports are stdlib-only; internal modules are allowed; dev/build tooling is not shipped.')
+          print('Application runtime imports are stdlib-only except syswatch/security -> cryptography (optional, hash-pinned).')
           PY
