@@ -111,3 +111,17 @@ def test_windows_service_module_loads():
     from syswatch import windows_service
     assert windows_service.SERVICE_NAME == "SYSWATCH"
     assert windows_service.run_as_service(lambda ready: None, lambda: None) == 2  # not started by the SCM
+
+
+@on_windows
+def test_key_directories_inherit_parent_acl(tmp_path):
+    """Keys written by an Administrator must stay readable by the service SID via inheritance."""
+    pytest.importorskip("cryptography")
+    import subprocess
+    from syswatch.security.keystore import DPAPIBackend, KeyRing
+    subprocess.run(["icacls", str(tmp_path), "/grant", "*S-1-5-19:(OI)(CI)RX"], check=True, capture_output=True)
+    ring = KeyRing(tmp_path / "keys", DPAPIBackend(tmp_path / "keys"))
+    ring.create("aead")
+    for target in (tmp_path / "keys", tmp_path / "keys" / "material"):
+        acl = subprocess.run(["icacls", str(target)], capture_output=True, text=True, check=True).stdout
+        assert "LOCAL SERVICE" in acl.upper(), acl

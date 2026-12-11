@@ -114,7 +114,13 @@ def ensure_private_dir(path: Path, mode: int = 0o700) -> None:
     if path.is_symlink():
         raise KeyStoreError(f"key directory must not be a symlink: {path}")
     if not path.exists():
-        path.mkdir(mode=mode, parents=True, exist_ok=True)
+        if IS_WINDOWS:
+            # Python >= 3.12.4 (CVE-2024-4030) turns mkdir(mode=0o700) into an owner-only ACL on
+            # Windows, which would lock the service SID out of keys created by an Administrator.
+            # Inherit the installer-managed ACL of %ProgramData%\SYSWATCH instead.
+            path.mkdir(parents=True, exist_ok=True)
+        else:
+            path.mkdir(mode=mode, parents=True, exist_ok=True)
         if not IS_WINDOWS:
             # mkdir's mode is filtered by the umask. Keep a setgid bit inherited
             # from a root:syswatch 2750 parent so group-readable keys stay readable
