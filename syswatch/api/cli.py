@@ -9,6 +9,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Direct script execution puts syswatch/api, not the repository root, on
+# sys.path. Add the root explicitly so the shared package imports reliably.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from syswatch.api.doctor import main as run_doctor
 
 
 def run_scan() -> int:
@@ -77,6 +83,8 @@ def main(argv: list[str]) -> int:
     command = argv[0] if argv else "help"
     if command == "scan":
         return run_scan()
+    if command == "doctor":
+        return run_doctor(argv[1:])
     if command == "license":
         return run_license(argv[1:])
     if command in {"help", "-h", "--help"}:
