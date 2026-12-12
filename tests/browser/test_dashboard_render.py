@@ -47,7 +47,7 @@ def server(tmp_path_factory):
     subprocess.run([sys.executable, "-c",
                     "import sys; sys.path.insert(0, sys.argv[1]); from causal_engine import Engine; "
                     "e = Engine(sys.argv[2]); e.ingest('new_port', 'Port 2222 opened <b>x</b>'); "
-                    "e.ingest('reverse_shell', 'shell')",
+                    "e.ingest('reverse_shell', 'shell'); e.ingest('outbound_c2', 'peer=' + 'a' * 160)",
                     str(ROOT / "syswatch" / "agent"), str(tmp / "state" / "agent_state.json")], check=True)
     yield base
     proc.terminate()
@@ -92,7 +92,10 @@ def test_dashboard_renders(pw, server, engine, viewport):
         # Untrusted event detail is rendered as text, never as markup.
         assert page.locator("#events b").count() == 0
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
-        assert overflow <= 1, f"horizontal overflow of {overflow}px at {viewport}"
+        culprits = page.evaluate(
+            "() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > "
+            "window.innerWidth + 1).slice(0, 5).map(e => e.tagName + '#' + e.id + '.' + e.className)")
+        assert overflow <= 1, f"horizontal overflow of {overflow}px at {viewport}: {culprits}"
         assert not errors, errors
         shots = os.environ.get("SYSWATCH_SCREENSHOT_DIR")
         if shots:
