@@ -44,7 +44,8 @@ Defects found only by real-OS testing (all fixed): Windows `os.fchmod`; PowerShe
 
 ## 4. Unexecuted tests and why
 
-- **Reboot recovery:** GitHub-hosted VMs cannot reboot mid-job. Auto-start configuration and crash restart are tested on all three OSes; a true reboot needs a self-hosted or nested-virtualization runner.
+- **Reboot recovery (Windows):** PASSED on a real Windows 11 24H2 desktop (build 26300, `DESKTOP-HPRH92R`) on 2026-12-12. Installer SHA-256 matched the CI build (`9db626a2…271f30`); after a full OS restart SYSWATCH auto-started as `NT AUTHORITY\LocalService` and the pre-reboot evidence marker survived; the harness then uninstalled it and removed all test data. This was also the first install validated on a Windows 11 **desktop** edition (CI uses Server 2025).
+- **Reboot recovery (macOS):** still open — needs a real Apple device; GitHub-hosted macOS VMs cannot reboot mid-job.
 - **Signing and notarization paths:** the code is in place but has never run, because no certificates or Apple credentials exist.
 - **Windows 10/11 desktop editions, Windows ARM64, macOS 13/14, physical hardware:** not available as runners.
 - **Penetration testing:** none performed. **ML-KEM ACVP decapsulation (expanded keys) and encapsulation KATs:** not supported by the library API.
@@ -79,7 +80,7 @@ AES-256-GCM, ChaCha20-Poly1305, X25519, Ed25519, ML-KEM-768 (FIPS 203), ML-DSA-6
 | macOS 15 x86_64 (VM) | **Experimental.** Source-built provider; lifecycle 16/16; requires macOS 15+ |
 | Windows ARM64, Windows 10/11 desktop, macOS 13/14 | Not validated |
 
-By the definition of done, Windows and macOS are not yet "supported": signing, reboot testing and maintainer approval are still open.
+By the definition of done, Windows and macOS are not yet "supported": **Windows now passes reboot recovery on real hardware**; signing and (for macOS) a real-device reboot test remain open, along with maintainer approval.
 
 ## 8. Remaining security risks
 
@@ -98,7 +99,8 @@ By the definition of done, Windows and macOS are not yet "supported": signing, r
 | Windows Authenticode signing | **Needs owner action:** add `SYSWATCH_SIGN_PFX_BASE64` / `SYSWATCH_SIGN_PFX_PASSWORD`; CI then signs and verifies. Not faked |
 | macOS Developer ID signing + notarization | **Needs owner action:** add the eight `APPLE_*` secrets (see release checklist); CI then signs, notarizes, staples and assesses. Not faked |
 | First real signing run | Open: the signing code has never executed; expect fixes (e.g. hardened-runtime entitlements) |
-| Reboot recovery | Open: needs a self-hosted or nested-virtualization runner |
+| Reboot recovery (Windows) | **PASSED** on real Windows 11 24H2 (2026-12-12): auto-start as LocalService + evidence survived a full restart |
+| Reboot recovery (macOS) | Open: needs a real Apple device |
 | Signed release tag + provenance attestation for Windows/macOS assets | Open: extend `release.yml` after signing works |
 | Maintainer review/approval of PR #53 | Open |
 
@@ -108,6 +110,6 @@ Resolved since the first audit round: independent artifact re-verification, dash
 
 1. Review and merge PR #53 (CI green).
 2. Buy or obtain an Authenticode code-signing certificate and an Apple Developer Program membership. Add the secrets listed in `docs/release/RELEASE_CHECKLIST.md`, run the workflow, and fix anything the first real signing or notarization run reports.
-3. Run the reboot test on a self-hosted Windows and macOS machine (install, reboot, confirm `/api/health` and preserved evidence).
+3. ~~Run the Windows reboot test~~ — **done** (real Windows 11, 2026-12-12). Still run it on a real Mac.
 4. Extend `release.yml` to attach the signed Windows/macOS assets with provenance to a `vX.Y.Z` release, as a pre-release until the reboot test passes.
 5. Optionally pin the PEP 517 build tooling for the Intel and Linux-provider paths, then promote the Intel build from experimental to preview.
