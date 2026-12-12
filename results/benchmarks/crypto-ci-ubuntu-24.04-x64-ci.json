@@ -1,0 +1,50 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "cpu_count": 4,
+    "library": "pyca/cryptography 51.0.1",
+    "backend": "OpenSSL 4.1.1 1 Dec 2026"
+  },
+  "iterations": 20,
+  "unit_note": "throughput in MiB/s; latency in microseconds (median)",
+  "AES-256-GCM encrypt 1 MiB MiB/s": 10305.6,
+  "AES-256-GCM decrypt 1 MiB MiB/s": 11963.6,
+  "ChaCha20-Poly1305 encrypt 1 MiB MiB/s": 3859.3,
+  "ChaCha20-Poly1305 decrypt 1 MiB MiB/s": 3711.4,
+  "AES-256-GCM encrypt 16 MiB MiB/s": 6893.8,
+  "AES-256-GCM decrypt 16 MiB MiB/s": 7711.8,
+  "ChaCha20-Poly1305 encrypt 16 MiB MiB/s": 3613.2,
+  "ChaCha20-Poly1305 decrypt 16 MiB MiB/s": 3393.8,
+  "ML-KEM-768 keygen us": 75.2,
+  "ML-KEM-768 encapsulate us": 17.4,
+  "ML-KEM-768 decapsulate us": 26.3,
+  "X-Wing keygen us": 124.2,
+  "X-Wing encapsulate us": 94.8,
+  "X-Wing decapsulate us": 160.7,
+  "ML-DSA-65 keygen us": 65.9,
+  "ML-DSA-65 sign 1 KiB us": 143.4,
+  "ML-DSA-65 verify 1 KiB us": 38.4,
+  "Ed25519 sign 1 KiB us": 28.6,
+  "Ed25519 verify 1 KiB us": 87.3,
+  "Composite Ed25519+ML-DSA-65 sign us": 236.5,
+  "Composite Ed25519+ML-DSA-65 verify us": 140.2,
+  "sizes_bytes": {
+    "ML-KEM-768 public key": 1184,
+    "ML-KEM-768 ciphertext": 1088,
+    "X-Wing public key": 1216,
+    "X-Wing ciphertext": 1120,
+    "X-Wing secret key (seed)": 32,
+    "ML-DSA-65 public key": 1952,
+    "ML-DSA-65 signature": 3309,
+    "Composite public key": 1984,
+    "Composite signature": 3373
+  },
+  "source": {
+    "workflow_job": 150144527796,
+    "runner": "ubuntu-24.04-x64-ci",
+    "mode": "quick (20 iterations)"
+  }
+}

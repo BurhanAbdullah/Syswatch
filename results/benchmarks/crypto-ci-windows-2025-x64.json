@@ -1,0 +1,50 @@
+{
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-2025Server-10.0.26100-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 26 Model 2 Stepping 1, AuthenticAMD",
+    "cpu_count": 4,
+    "library": "pyca/cryptography 51.0.1",
+    "backend": "OpenSSL 4.1.1 1 Dec 2026"
+  },
+  "iterations": 20,
+  "unit_note": "throughput in MiB/s; latency in microseconds (median)",
+  "AES-256-GCM encrypt 1 MiB MiB/s": 4572.5,
+  "AES-256-GCM decrypt 1 MiB MiB/s": 4428.7,
+  "ChaCha20-Poly1305 encrypt 1 MiB MiB/s": 2721.1,
+  "ChaCha20-Poly1305 decrypt 1 MiB MiB/s": 2707.8,
+  "AES-256-GCM encrypt 16 MiB MiB/s": 5263.7,
+  "AES-256-GCM decrypt 16 MiB MiB/s": 5178.7,
+  "ChaCha20-Poly1305 encrypt 16 MiB MiB/s": 2731.1,
+  "ChaCha20-Poly1305 decrypt 16 MiB MiB/s": 2859.4,
+  "ML-KEM-768 keygen us": 125.4,
+  "ML-KEM-768 encapsulate us": 32.5,
+  "ML-KEM-768 decapsulate us": 48.6,
+  "X-Wing keygen us": 168.6,
+  "X-Wing encapsulate us": 98.8,
+  "X-Wing decapsulate us": 222.9,
+  "ML-DSA-65 keygen us": 68.5,
+  "ML-DSA-65 sign 1 KiB us": 170.0,
+  "ML-DSA-65 verify 1 KiB us": 49.8,
+  "Ed25519 sign 1 KiB us": 33.1,
+  "Ed25519 verify 1 KiB us": 70.5,
+  "Composite Ed25519+ML-DSA-65 sign us": 191.5,
+  "Composite Ed25519+ML-DSA-65 verify us": 114.5,
+  "sizes_bytes": {
+    "ML-KEM-768 public key": 1184,
+    "ML-KEM-768 ciphertext": 1088,
+    "X-Wing public key": 1216,
+    "X-Wing ciphertext": 1120,
+    "X-Wing secret key (seed)": 32,
+    "ML-DSA-65 public key": 1952,
+    "ML-DSA-65 signature": 3309,
+    "Composite public key": 1984,
+    "Composite signature": 3373
+  },
+  "source": {
+    "workflow_job": 150144527923,
+    "runner": "windows-2025-x64",
+    "mode": "quick (20 iterations)"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "environment": {
+    "python": "3.12.10",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 3,
+    "library": "pyca/cryptography 51.0.1",
+    "backend": "OpenSSL 4.1.1 1 Dec 2026"
+  },
+  "iterations": 20,
+  "unit_note": "throughput in MiB/s; latency in microseconds (median)",
+  "AES-256-GCM encrypt 1 MiB MiB/s": 5696.6,
+  "AES-256-GCM decrypt 1 MiB MiB/s": 6013.5,
+  "ChaCha20-Poly1305 encrypt 1 MiB MiB/s": 1164.4,
+  "ChaCha20-Poly1305 decrypt 1 MiB MiB/s": 1579.9,
+  "AES-256-GCM encrypt 16 MiB MiB/s": 2211.2,
+  "AES-256-GCM decrypt 16 MiB MiB/s": 2915.4,
+  "ChaCha20-Poly1305 encrypt 16 MiB MiB/s": 893.4,
+  "ChaCha20-Poly1305 decrypt 16 MiB MiB/s": 1036.2,
+  "ML-KEM-768 keygen us": 71.2,
+  "ML-KEM-768 encapsulate us": 54.3,
+  "ML-KEM-768 decapsulate us": 85.4,
+  "X-Wing keygen us": 153.1,
+  "X-Wing encapsulate us": 96.1,
+  "X-Wing decapsulate us": 520.1,
+  "ML-DSA-65 keygen us": 110.0,
+  "ML-DSA-65 sign 1 KiB us": 276.0,
+  "ML-DSA-65 verify 1 KiB us": 81.7,
+  "Ed25519 sign 1 KiB us": 30.9,
+  "Ed25519 verify 1 KiB us": 90.2,
+  "Composite Ed25519+ML-DSA-65 sign us": 1085.5,
+  "Composite Ed25519+ML-DSA-65 verify us": 418.8,
+  "sizes_bytes": {
+    "ML-KEM-768 public key": 1184,
+    "ML-KEM-768 ciphertext": 1088,
+    "X-Wing public key": 1216,
+    "X-Wing ciphertext": 1120,
+    "X-Wing secret key (seed)": 32,
+    "ML-DSA-65 public key": 1952,
+    "ML-DSA-65 signature": 3309,
+    "Composite public key": 1984,
+    "Composite signature": 3373
+  },
+  "source": {
+    "workflow_job": 150144527774,
+    "runner": "macos-15-arm64",
+    "mode": "quick (20 iterations)"
+  }
+}

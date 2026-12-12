@@ -12,7 +12,8 @@ import stat
 import tempfile
 from pathlib import Path
 
-DEFAULT_ROOTS = ("/tmp", "/var/tmp")
+# Monitored read-only roots (bandit B108 false positive: no temp file is created).
+DEFAULT_ROOTS = ("/tmp", "/var/tmp")  # nosec B108
 DEFAULT_MAX_FILES = 1000
 DEFAULT_MAX_DEPTH = 2
 
@@ -106,7 +107,8 @@ def _save_state(path, snapshot_rows):
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, tmp_name = tempfile.mkstemp(prefix=".fs-baseline-", dir=str(target.parent), text=True)
     try:
-        os.fchmod(fd, 0o600)
+        if hasattr(os, "fchmod"):  # POSIX only; Windows relies on the directory ACL
+            os.fchmod(fd, 0o600)
         with os.fdopen(fd, "w") as handle:
             json.dump(snapshot_rows, handle, separators=(",", ":"), sort_keys=True)
             handle.flush()

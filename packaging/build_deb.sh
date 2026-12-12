@@ -84,6 +84,11 @@ cat > /usr/local/bin/syswatch-signal <<'SIGNAL'
 #!/bin/sh
 set -e
 export SYSWATCH_STATE_DIR="${SYSWATCH_STATE_DIR:-/var/lib/syswatch}"
+[ -r /etc/syswatch/crypto.env ] && { set -a; . /etc/syswatch/crypto.env; set +a; }
+# Drop to the service account when invoked as root (audit SW-2026-004).
+if [ "$(id -u)" -eq 0 ] && getent passwd syswatch >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
+  exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$SYSWATCH_STATE_DIR" SYSWATCH_PYTHON="${SYSWATCH_PYTHON:-python3}" SYSWATCH_STATE_ENCRYPTION="${SYSWATCH_STATE_ENCRYPTION:-}" SYSWATCH_KEY_DIR="${SYSWATCH_KEY_DIR:-}" SYSWATCH_KEY_BACKEND="${SYSWATCH_KEY_BACKEND:-}" SYSWATCH_KEY_GROUP_READABLE="${SYSWATCH_KEY_GROUP_READABLE:-}" /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
+fi
 exec /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
 SIGNAL
 chmod 0755 /usr/local/bin/syswatch-signal
@@ -106,6 +111,10 @@ case "${1:-}" in
   remove|purge)
     if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl disable --now syswatch.service 2>/dev/null || true; fi
     rm -f /etc/systemd/system/syswatch.service /usr/local/bin/syswatch /usr/local/bin/syswatch-signal
+    # Opt-in crypto provider (scripts/linux_crypto.sh); keys in /etc/syswatch/keys are preserved.
+    rm -f /etc/systemd/system/syswatch.service.d/50-syswatch-crypto.conf /etc/syswatch/crypto.env
+    rmdir /etc/systemd/system/syswatch.service.d 2>/dev/null || true
+    rm -rf /opt/syswatch-crypto
     if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl daemon-reload 2>/dev/null || true; fi
     # Deliberately preserve /var/lib/syswatch and its service identity on
     # package removal/purge. Data deletion must be an explicit operator action.

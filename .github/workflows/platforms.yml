@@ -1,0 +1,324 @@
+name: SYSWATCH platforms and cryptography
+
+# Runtime validation on real GitHub-hosted Windows and macOS VMs. Compiling is
+# never treated as platform support: each platform must pass its runtime and
+# installer lifecycle tests. Built packages are UNSIGNED test artifacts; they
+# are uploaded to the workflow run only, never published as a release here.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONHASHSEED: '1'
+
+jobs:
+  crypto-and-adapters:
+    name: Crypto + adapter tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install hash-pinned cryptography provider and test runner
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes -r requirements-crypto.txt
+          python -m pip install --disable-pip-version-check pytest==9.1.1
+      - name: Provider capabilities
+        run: python -c "import sys; sys.path.insert(0, '.'); from syswatch.security import provider_status as p; import json; s = p(); print(json.dumps(s, indent=2)); assert s['post_quantum_ready']"
+      - name: Cryptography, Windows and macOS adapter tests
+        run: python -m pytest -q -rs tests/cryptography tests/windows tests/macos tests/security/test_dependency_boundary.py
+      - name: Encryption and post-quantum benchmarks (measured on this runner)
+        run: |
+          python -c "import sys, json; sys.path.insert(0, '.'); from syswatch.security.benchmark import run; print(json.dumps(run(quick=True), indent=2))" > crypto-benchmark-${{ matrix.os }}.json
+          cat crypto-benchmark-${{ matrix.os }}.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: crypto-benchmark-${{ matrix.os }}
+          path: crypto-benchmark-${{ matrix.os }}.json
+
+  linux-full-regression:
+    name: Linux full regression with crypto provider (Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --disable-pip-version-check -r requirements-dev.txt
+          python -m pip install --disable-pip-version-check --require-hashes -r requirements-crypto.txt
+      - run: python -m pytest -q -rs
+      - run: bash scripts/validate_cli_contract.sh
+
+  windows-installer:
+    name: Windows x64 installer build + lifecycle (real Windows VM)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned build dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-windows-build.txt
+          python -m pip install --disable-pip-version-check --require-hashes -r requirements-crypto.txt
+          python -m pip install --disable-pip-version-check pip-audit==2.10.1 pytest==9.1.1
+      - name: Locate or install Inno Setup 6
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Host }
+          if (!(Test-Path $iscc)) { throw 'Inno Setup not available' }
+          (Get-Item $iscc).VersionInfo.ProductVersion | Tee-Object -FilePath innosetup-version.txt
+          "ISCC=$iscc" | Out-File -Append $env:GITHUB_ENV
+      - name: Build onedir bundles and installers (v1 and upgrade v2)
+        shell: pwsh
+        env:
+          SYSWATCH_SIGN_PFX_BASE64: ${{ secrets.SYSWATCH_SIGN_PFX_BASE64 }}
+          SYSWATCH_SIGN_PFX_PASSWORD: ${{ secrets.SYSWATCH_SIGN_PFX_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = '${{ github.sha }}'.Substring(0, 12)
+          foreach ($v in @('0.9.0', '0.9.1')) {
+            New-Item -ItemType Directory -Force build | Out-Null
+            "$v (commit $sha, Windows x64, UNSIGNED)" | Set-Content -NoNewline build\VERSION
+            $env:SYSWATCH_VERSION_FILE = (Resolve-Path build\VERSION).Path
+            Remove-Item -Recurse -Force dist\syswatch -ErrorAction SilentlyContinue
+            python -m PyInstaller --clean --noconfirm --distpath dist --workpath build\pyi packaging\windows\syswatch_onedir.spec
+            if ($LASTEXITCODE) { throw 'PyInstaller failed' }
+            & dist\syswatch\syswatch.exe version
+            & packaging\windows\sign.ps1 -Files dist\syswatch\syswatch.exe
+            $env:SYSWATCH_VERSION = $v
+            & $env:ISCC installers\windows\syswatch.iss
+            if ($LASTEXITCODE) { throw 'ISCC failed' }
+            & packaging\windows\sign.ps1 -Files dist\installer\SYSWATCH-Setup-x64.exe
+            New-Item -ItemType Directory -Force out | Out-Null
+            Move-Item -Force dist\installer\SYSWATCH-Setup-x64.exe "out\SYSWATCH-Setup-x64-$v.exe"
+            if ($v -eq '0.9.0') {
+              Compress-Archive -Force -Path dist\syswatch\* -DestinationPath out\SYSWATCH-Windows-x64.zip
+            }
+          }
+      - name: Unit tests of the bundled code paths
+        run: python -m pytest -q -rs tests/windows tests/cryptography
+      - name: Installer lifecycle (install, service, monitoring, DPAPI, encryption, upgrade, uninstall, purge)
+        shell: pwsh
+        run: tests\windows\lifecycle.ps1 -Installer out\SYSWATCH-Setup-x64-0.9.0.exe -UpgradeInstaller out\SYSWATCH-Setup-x64-0.9.1.exe
+      - name: Checksums, SBOM and manifest
+        shell: pwsh
+        env:
+          HAS_SIGNING: ${{ secrets.SYSWATCH_SIGN_PFX_BASE64 != '' && 'true' || '' }}
+        run: |
+          python -m pip_audit --require-hashes -r requirements-crypto.txt --format cyclonedx-json --output out\SYSWATCH-Windows-x64.sbom.cdx.json
+          Copy-Item out\SYSWATCH-Setup-x64-0.9.0.exe out\SYSWATCH-Setup-x64.exe
+          Get-ChildItem out -File | Where-Object Name -notlike '*.sha256' | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)" | Tee-Object -Append out\SHA256SUMS.txt
+          }
+          @{ commit = '${{ github.sha }}'; workflow = '${{ github.workflow }}'; run_id = '${{ github.run_id }}';
+             runner = 'windows-2025'; signed = [bool]$env:HAS_SIGNING; inno_setup = (Get-Content innosetup-version.txt) } |
+            ConvertTo-Json | Set-Content out\build-manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: syswatch-windows-x64-${{ github.sha }}
+          path: out/
+          retention-days: 30
+      - name: Collect service logs on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Copy-Item "$env:ProgramData\SYSWATCH\logs\*" diag -ErrorAction SilentlyContinue
+      - name: Upload install logs on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-install-logs-${{ github.sha }}
+          path: |
+            install*.log
+            diag/
+
+  macos-package:
+    name: macOS arm64 package build + lifecycle (real macOS VM)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned build dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-macos-build.txt
+          python -m pip install --disable-pip-version-check --require-hashes -r requirements-crypto.txt
+          python -m pip install --disable-pip-version-check pip-audit==2.10.1
+          test "$(uname -m)" = arm64
+      - name: Build packages (v1 and upgrade v2; signed + notarized only when Apple credentials exist)
+        env:
+          APPLE_APP_CERT_P12_BASE64: ${{ secrets.APPLE_APP_CERT_P12_BASE64 }}
+          APPLE_INSTALLER_CERT_P12_BASE64: ${{ secrets.APPLE_INSTALLER_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_APP_IDENTITY: ${{ secrets.APPLE_APP_IDENTITY }}
+          APPLE_INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for v in 0.9.0 0.9.1; do
+            packaging/macos/build_pkg.sh "$v" "${GITHUB_SHA:0:12}"
+            mv dist/SYSWATCH-macOS-arm64.pkg "out/SYSWATCH-macOS-arm64-$v.pkg"
+          done
+          pkgutil --check-signature out/SYSWATCH-macOS-arm64-0.9.0.pkg || echo "UNSIGNED (no Developer ID credentials configured)"
+      - name: Package lifecycle (install, launchd, monitoring, keys, encryption, Keychain, upgrade, uninstall, purge)
+        run: sudo env "PATH=$PATH" bash tests/macos/lifecycle.sh out/SYSWATCH-macOS-arm64-0.9.0.pkg out/SYSWATCH-macOS-arm64-0.9.1.pkg
+      - name: Checksums, SBOM and manifest
+        run: |
+          set -euo pipefail
+          python -m pip_audit --require-hashes -r requirements-crypto.txt --format cyclonedx-json --output out/SYSWATCH-macOS-arm64.sbom.cdx.json
+          cp out/SYSWATCH-macOS-arm64-0.9.0.pkg out/SYSWATCH-macOS-arm64.pkg
+          (cd out && shasum -a 256 *.pkg *.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          if pkgutil --check-signature out/SYSWATCH-macOS-arm64.pkg >/dev/null 2>&1; then SIGNED=true; else SIGNED=false; fi
+          if xcrun stapler validate out/SYSWATCH-macOS-arm64.pkg >/dev/null 2>&1; then NOTARIZED=true; else NOTARIZED=false; fi
+          printf '{"commit":"%s","workflow":"%s","run_id":"%s","runner":"macos-15 arm64","signed":%s,"notarized":%s}\n' \
+            "$GITHUB_SHA" "$GITHUB_WORKFLOW" "$GITHUB_RUN_ID" "$SIGNED" "$NOTARIZED" > out/build-manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: syswatch-macos-arm64-${{ github.sha }}
+          path: out/
+          retention-days: 30
+      - name: Upload daemon logs on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-daemon-logs-${{ github.sha }}
+          path: /Library/Application Support/SYSWATCH/logs/
+
+  linux-systemd:
+    name: Ubuntu 24.04 systemd deb lifecycle + opt-in crypto provider (real systemd)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build Debian package
+        run: |
+          set -euo pipefail
+          bash packaging/build_deb.sh 0.9.0 "$GITHUB_SHA"
+          ls -l syswatch_0.9.0_amd64.deb
+      - name: Existing packaged install lifecycle (install -> health -> upgrade -> purge)
+        run: sudo bash tests/test_debian_lifecycle.sh "$(pwd)/syswatch_0.9.0_amd64.deb"
+      - name: Crypto provider, encrypted state, API token, disable/re-enable, removal
+        run: |
+          sudo apt-get install -y --no-install-recommends python3-venv >/dev/null
+          sudo bash tests/linux/crypto_service_lifecycle.sh "$(pwd)/syswatch_0.9.0_amd64.deb"
+
+  dashboard-browsers:
+    name: Dashboard rendering (Chromium, Firefox, WebKit x desktop/tablet/phone)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and browsers
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.66.0 pytest==9.1.1
+          python -m playwright install --with-deps chromium firefox webkit
+      - name: Render tests
+        env:
+          SYSWATCH_SCREENSHOT_DIR: screenshots
+          SYSWATCH_REQUIRE_ALL_BROWSERS: '1'
+        run: python -m pytest -q -rs tests/browser
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: dashboard-screenshots-${{ github.sha }}
+          path: screenshots/
+
+  verify-artifacts:
+    name: Independent artifact verification (fresh runner, re-download, re-hash)
+    needs: [windows-installer, macos-package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: syswatch-*-${{ github.sha }}
+          path: artifacts
+      - name: Verify checksums, manifests and signing status
+        run: |
+          set -euo pipefail
+          for dir in artifacts/syswatch-windows-x64-* artifacts/syswatch-macos-arm64-*; do
+            echo "== $dir"
+            (cd "$dir" && tr -d '\r' < SHA256SUMS.txt > ../sums.txt && sha256sum --strict --check ../sums.txt)
+            python3 - "$dir/build-manifest.json" "$GITHUB_SHA" <<'PY'
+          import json, sys
+          m = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+          assert m["commit"] == sys.argv[2], (m["commit"], sys.argv[2])
+          print("manifest commit OK; signed =", m.get("signed"), "; notarized =", m.get("notarized", "n/a"))
+          if not m.get("signed"):
+              print("::warning::UNSIGNED test build - signing gate open; not releasable")
+          PY
+          done
+          test -s artifacts/syswatch-windows-x64-*/SYSWATCH-Setup-x64.exe
+          test -s artifacts/syswatch-macos-arm64-*/SYSWATCH-macOS-arm64.pkg
+          head -c 2 artifacts/syswatch-windows-x64-*/SYSWATCH-Setup-x64.exe | grep -q MZ
+          head -c 4 artifacts/syswatch-macos-arm64-*/SYSWATCH-macOS-arm64.pkg | grep -q xar!
+
+  macos-intel-experimental:
+    name: EXPERIMENTAL macOS x86_64 (provider built from source) - result reported, not a release gate
+    runs-on: macos-15-intel
+    continue-on-error: true
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Build pyca/cryptography 51.0.1 from the hash-pinned sdist against Homebrew OpenSSL 3
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          brew install openssl@3 >/dev/null
+          "$(brew --prefix openssl@3)/bin/openssl" version | tee openssl-version.txt
+          rustc --version
+          export OPENSSL_DIR="$(brew --prefix openssl@3)"
+          python -m pip install --disable-pip-version-check --no-binary cryptography --require-hashes -r requirements-crypto-source.txt
+          python -m pip install --disable-pip-version-check -r requirements-macos-build.txt pytest==9.1.1
+          python -c "import sys, json; sys.path.insert(0, '.'); from syswatch.security import provider_status as p; s = p(); print(json.dumps(s, indent=2)); assert s['post_quantum_ready'], 'ML-KEM/ML-DSA unavailable with this OpenSSL'"
+      - name: Crypto + macOS adapter tests on Intel
+        run: python -m pytest -q -rs tests/cryptography tests/macos
+      - name: Build package and run the full lifecycle on Intel
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          export SYSWATCH_MIN_MACOS="$(sw_vers -productVersion | cut -d. -f1).0"
+          for v in 0.9.0 0.9.1; do
+            packaging/macos/build_pkg.sh "$v" "${GITHUB_SHA:0:12}"
+            mv dist/SYSWATCH-macOS-x86_64.pkg "out/SYSWATCH-macOS-x86_64-$v.pkg"
+          done
+          sudo env "PATH=$PATH" bash tests/macos/lifecycle.sh out/SYSWATCH-macOS-x86_64-0.9.0.pkg out/SYSWATCH-macOS-x86_64-0.9.1.pkg
+          (cd out && shasum -a 256 *.pkg | tee SHA256SUMS.txt)
+          sw_vers | tee out/build-host.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: syswatch-macos-x86_64-experimental-${{ github.sha }}
+          path: |
+            out/
+            openssl-version.txt

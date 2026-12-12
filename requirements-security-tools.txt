@@ -1,0 +1,2 @@
+# Static-analysis tooling for CI; not shipped.
+bandit==1.9.4

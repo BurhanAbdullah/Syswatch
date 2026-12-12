@@ -153,39 +153,147 @@ def load_metrics() -> dict:
     return {"1m": 0, "5m": 0, "15m": 0}
 
 
-def process_lineage(limit: int = 250) -> list[dict]:
-    # WMIC is removed from newer Windows builds; PowerShell is available on
-    # supported desktop/server Windows and returns bounded process metadata.
+def _toolhelp_processes(limit: int) -> list[dict] | None:
+    """Enumerate processes with the Toolhelp32 API (no elevation, no PowerShell/WMI).
+
+    Executable paths come from QueryFullProcessImageNameW with
+    PROCESS_QUERY_LIMITED_INFORMATION; protected or other-session processes
+    that refuse it keep their image name only (never guessed).
+    """
+    try:
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    except (AttributeError, OSError):
+        return None
+
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
+                    ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", wintypes.LONG), ("dwFlags", wintypes.DWORD),
+                    ("szExeFile", wintypes.WCHAR * 260)]
+
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                     ctypes.POINTER(wintypes.DWORD)]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if not snapshot or snapshot == wintypes.HANDLE(-1).value:
+        return None
+    result = []
+    try:
+        entry = PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+        ok = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+        while ok and len(result) < limit:
+            pid, name, exe = int(entry.th32ProcessID), entry.szExeFile, entry.szExeFile
+            handle = kernel32.OpenProcess(0x1000, False, pid) if pid else None  # PROCESS_QUERY_LIMITED_INFORMATION
+            if handle:
+                buf = ctypes.create_unicode_buffer(1024)
+                size = wintypes.DWORD(len(buf))
+                if kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
+                    exe = buf.value
+                kernel32.CloseHandle(handle)
+            result.append({"pid": pid, "ppid": int(entry.th32ParentProcessID), "state": "running", "name": name,
+                           "exe": exe, "user": "unresolved", "start_time": 0})
+            ok = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        kernel32.CloseHandle(snapshot)
+    return result
+
+
+def _cim_processes(limit: int) -> list[dict]:
     ps = (
-        "Get-Process | Select-Object -First %d Id,Name,Path,CPU,StartTime | "
+        "Get-CimInstance Win32_Process | Select-Object -First %d ProcessId,ParentProcessId,Name,ExecutablePath | "
         "ConvertTo-Csv -NoTypeInformation"
     ) % max(1, min(limit, 250))
-    output = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=5)
-    if not output:
-        return []
-    rows = output.splitlines()
+    rows = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=8).splitlines()
     if len(rows) < 2:
         return []
     header = [x.strip('"') for x in rows[0].split(",")]
     result = []
     for row in rows[1:limit + 1]:
-        parts = [x.strip('"') for x in row.split(",")]
+        parts = [x.strip('"') for x in row.split('","')]
         if len(parts) != len(header):
             continue
         item = dict(zip(header, parts))
         try:
-            pid = int(item.get("Id", "0"))
+            pid, ppid = int(item.get("ProcessId", "0")), int(item.get("ParentProcessId", "0") or 0)
         except ValueError:
             continue
-        result.append({
-            "pid": pid, "ppid": 0, "state": "running", "name": item.get("Name", "unknown"),
-            "exe": item.get("Path", item.get("Name", "unknown")), "user": "unresolved", "start_time": item.get("StartTime", ""),
-        })
+        result.append({"pid": pid, "ppid": ppid, "state": "running", "name": item.get("Name", "unknown"),
+                       "exe": item.get("ExecutablePath") or item.get("Name", "unknown"), "user": "unresolved",
+                       "start_time": 0})
     return result
 
 
+def process_lineage(limit: int = 250) -> list[dict]:
+    # Toolhelp32 works for an unprivileged service account; CIM via PowerShell is a fallback only
+    # (it returned nothing when run as NT AUTHORITY\LocalService in CI).
+    result = _toolhelp_processes(limit)
+    if not result:
+        result = _cim_processes(limit)
+    result.sort(key=lambda x: (x["ppid"], x["pid"]))
+    return result
+
+
+def process_count() -> int:
+    native = _toolhelp_processes(100000)
+    if native:
+        return len(native)
+    return len([line for line in _run(["tasklist", "/fo", "csv", "/nh"], timeout=5).splitlines() if line.strip()])
+
+
+def connection_lines() -> str:
+    """Render established TCP and bound UDP sockets in the ss-compatible shape."""
+    rows = []
+    for line in _run(["netstat", "-ano"], timeout=5).splitlines():
+        fields = line.split()
+        if len(fields) >= 5 and fields[0] == "TCP" and fields[3] == "ESTABLISHED":
+            rows.append(f"tcp ESTAB 0 0 {fields[1]} {fields[2]}")
+        elif len(fields) >= 4 and fields[0] == "UDP" and fields[2] not in ("*:*",):
+            rows.append(f"udp UNCONN 0 0 {fields[1]} {fields[2]}")
+    return "\n".join(rows[:400])
+
+
+def nameservers(text: str | None = None) -> list[str]:
+    """Parse 'DNS Servers' (and continuation lines) from ``ipconfig /all``."""
+    import ipaddress
+    servers, collecting = [], False
+    for raw in (_run(["ipconfig", "/all"], timeout=3) if text is None else text).splitlines():
+        if "DNS Servers" in raw and ":" in raw:
+            collecting, value = True, raw.split(":", 1)[1].strip()
+        elif collecting and raw.startswith(" ") and ". :" not in raw and raw.strip():
+            value = raw.strip()
+        else:
+            collecting, value = False, ""
+        if value:
+            try:
+                ipaddress.ip_address(value.split("%")[0])
+            except ValueError:
+                continue
+            if value not in servers:
+                servers.append(value)
+    return servers[:8]
+
+
+def uptime_seconds() -> int:
+    try:
+        tick = ctypes.windll.kernel32.GetTickCount64
+        tick.restype = ctypes.c_ulonglong
+        return int(tick() // 1000)
+    except (AttributeError, OSError):
+        return 0
+
+
 def filesystem_roots() -> tuple[str, ...]:
-    return (os.environ.get("SystemRoot", r"C:\Windows"), os.environ.get("TEMP", r"C:\Windows\Temp"))
+    return (os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Temp"),
+            os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs", "StartUp"))
 
 
 def metrics() -> dict:
@@ -198,8 +306,8 @@ def metrics() -> dict:
         disk, free = 0.0, 0.0
     return {
         "cpu": cpu_percent(), "memory": memory_percent(), "disk": disk, "disk_free_gb": free,
-        "processes": len(process_lineage(250)), "ports": ports(), "hostname": socket.gethostname(),
-        "platform": platform.platform(), "kernel": platform.version(), "uptime_seconds": 0,
+        "processes": process_count(), "ports": ports(), "hostname": socket.gethostname(),
+        "platform": platform.platform(), "kernel": platform.version(), "uptime_seconds": uptime_seconds(),
         "load": load_metrics(), "interfaces": network_interfaces(), "wifi": wifi_security(),
         "firewall": firewall_health(), "ssh": ssh_health(), "timestamp": int(time.time()),
     }

@@ -1,0 +1,68 @@
+#!/bin/bash
+# Create the _syswatch service account, lock down directories, load the LaunchDaemon, verify health.
+set -euo pipefail
+BASE="/Library/Application Support/SYSWATCH"
+ACCOUNT=_syswatch
+PLIST=/Library/LaunchDaemons/com.syswatch.agent.plist
+log() { /usr/bin/logger -t syswatch-install "$*"; echo "$*"; }
+
+free_id() {  # first unused id in 400-499 for both users and groups
+  local i
+  for i in $(seq 400 499); do
+    if [[ -z "$(/usr/bin/dscl . -search /Users UniqueID "$i" 2>/dev/null)" && \
+          -z "$(/usr/bin/dscl . -search /Groups PrimaryGroupID "$i" 2>/dev/null)" ]]; then
+      echo "$i"; return 0
+    fi
+  done
+  return 1
+}
+
+if ! /usr/bin/dscl . -read "/Groups/$ACCOUNT" >/dev/null 2>&1; then
+  GID="$(free_id)"
+  /usr/bin/dscl . -create "/Groups/$ACCOUNT"
+  /usr/bin/dscl . -create "/Groups/$ACCOUNT" PrimaryGroupID "$GID"
+  /usr/bin/dscl . -create "/Groups/$ACCOUNT" RealName "SYSWATCH service"
+  /usr/bin/dscl . -create "/Groups/$ACCOUNT" Password '*'
+  log "created group $ACCOUNT ($GID)"
+fi
+GID="$(/usr/bin/dscl . -read "/Groups/$ACCOUNT" PrimaryGroupID | awk '{print $2}')"
+if ! /usr/bin/id -u "$ACCOUNT" >/dev/null 2>&1; then
+  USERID="$(free_id)"
+  /usr/bin/dscl . -create "/Users/$ACCOUNT"
+  /usr/bin/dscl . -create "/Users/$ACCOUNT" UniqueID "$USERID"
+  /usr/bin/dscl . -create "/Users/$ACCOUNT" PrimaryGroupID "$GID"
+  /usr/bin/dscl . -create "/Users/$ACCOUNT" UserShell /usr/bin/false
+  /usr/bin/dscl . -create "/Users/$ACCOUNT" NFSHomeDirectory /var/empty
+  /usr/bin/dscl . -create "/Users/$ACCOUNT" RealName "SYSWATCH service"
+  /usr/bin/dscl . -create "/Users/$ACCOUNT" Password '*'
+  /usr/bin/dscl . -create "/Users/$ACCOUNT" IsHidden 1
+  log "created user $ACCOUNT ($USERID)"
+fi
+
+/usr/sbin/chown -R root:wheel "$BASE/app" "$BASE/uninstall.sh"
+/bin/chmod -R go-w "$BASE/app"
+/bin/chmod 0755 "$BASE/uninstall.sh"
+/usr/bin/install -d -m 0750 -o "$ACCOUNT" -g "$ACCOUNT" "$BASE/state" "$BASE/logs"
+/usr/bin/install -d -m 2750 -o root -g "$ACCOUNT" "$BASE/keys"
+/usr/sbin/chown root:wheel "$PLIST"
+/bin/chmod 0644 "$PLIST"
+/bin/mkdir -p /usr/local/bin
+/bin/ln -sfn "$BASE/app/syswatch" /usr/local/bin/syswatch
+
+/bin/launchctl bootout system/com.syswatch.agent >/dev/null 2>&1 || true
+/bin/launchctl enable system/com.syswatch.agent
+for _ in $(seq 1 20); do  # bootstrap can fail transiently (error 5) while a previous instance tears down
+  /bin/launchctl bootstrap system "$PLIST" 2>/dev/null && break
+  sleep 1
+done
+/bin/launchctl print system/com.syswatch.agent >/dev/null 2>&1 || { log "launchctl bootstrap failed"; exit 1; }
+
+for _ in $(seq 1 60); do
+  if /usr/bin/curl -fsS --max-time 2 http://127.0.0.1:8080/api/health 2>/dev/null | /usr/bin/grep -q '"agent": "online"'; then
+    log "SYSWATCH daemon healthy"
+    exit 0
+  fi
+  sleep 1
+done
+log "SYSWATCH daemon did not become healthy within 60 seconds; see $BASE/logs/syswatch.log"
+exit 1

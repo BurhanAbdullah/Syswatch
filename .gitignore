@@ -15,3 +15,8 @@ database/
 *.db
 *.log
 *.save
+
+# Python bytecode and local runtime state (audit finding SW-2026-009)
+__pycache__/
+*.pyc
+runtime/
