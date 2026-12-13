@@ -131,17 +131,31 @@ class StateDecryptionError(RuntimeError):
     """Encrypted state exists but cannot be authenticated/decrypted."""
 
 
+def _ephemeral_requested(explicit):
+    if explicit is not None:
+        return bool(explicit)
+    return os.environ.get('SYSWATCH_STATE_EPHEMERAL', '').strip().lower() in ('1', 'on', 'true', 'yes')
+
+
 class Engine:
-    def __init__(self, state=None, window=120, codec=None):
+    def __init__(self, state=None, window=120, codec=None, ephemeral=None):
         default_state = Path(os.environ.get('SYSWATCH_STATE_DIR', Path(__file__).resolve().parents[2] / 'runtime')) / 'agent_state.json'
         self.window = window
         self.state = Path(state or default_state)
-        self.state.parent.mkdir(parents=True, exist_ok=True)
-        self.codec = codec if codec is not None else _default_codec()
+        # Ephemeral mode (SYSWATCH_STATE_EPHEMERAL=1): keep events in memory only and
+        # never read, create, or write any file on disk. Evidence does not survive a
+        # restart, but nothing is persisted. See docs/security/PRIVACY.md.
+        self.ephemeral = _ephemeral_requested(ephemeral)
         self.events = deque(maxlen=MAX_EVENTS)
         self.chains = {}
         self.recovered = None
         self._seen = None
+        if self.ephemeral:
+            self.codec = None
+            self.evaluate()
+            return
+        self.state.parent.mkdir(parents=True, exist_ok=True)
+        self.codec = codec if codec is not None else _default_codec()
         with _file_lock(self.state):
             self._load_locked()
         self.evaluate()
@@ -194,11 +208,15 @@ class Engine:
         self._seen = self._fingerprint()
 
     def load(self):
+        if self.ephemeral:
+            return
         with _file_lock(self.state):
             self._load_locked()
 
     def _refresh_if_changed(self):
         """Pick up state written by another process (e.g. the CLI)."""
+        if self.ephemeral:
+            return
         if self._fingerprint() != self._seen:
             with _file_lock(self.state):
                 if self._fingerprint() != self._seen:
@@ -224,6 +242,8 @@ class Engine:
         self._seen = self._fingerprint()
 
     def save(self):
+        if self.ephemeral:
+            return
         with _file_lock(self.state):
             self._save_locked()
 
@@ -234,6 +254,10 @@ class Engine:
              'pid': _bounded_int(pid, 0, 2**31 - 1), 'port': _bounded_int(port, 0, 65535),
              'severity': 'CRITICAL' if signal_type in CRITICAL_TYPES else 'HIGH',
              'confidence': WEIGHT.get(signal_type, .3)}
+        if self.ephemeral:
+            self.events.append(e)
+            self.evaluate()
+            return e
         with _file_lock(self.state):
             if self._fingerprint() != self._seen:
                 self._load_locked()  # merge with events written by other processes

@@ -87,7 +87,7 @@ export SYSWATCH_STATE_DIR="${SYSWATCH_STATE_DIR:-/var/lib/syswatch}"
 [ -r /etc/syswatch/crypto.env ] && { set -a; . /etc/syswatch/crypto.env; set +a; }
 # Drop to the service account when invoked as root (audit SW-2026-004).
 if [ "$(id -u)" -eq 0 ] && getent passwd syswatch >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
-  exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$SYSWATCH_STATE_DIR" SYSWATCH_PYTHON="${SYSWATCH_PYTHON:-python3}" SYSWATCH_STATE_ENCRYPTION="${SYSWATCH_STATE_ENCRYPTION:-}" SYSWATCH_KEY_DIR="${SYSWATCH_KEY_DIR:-}" SYSWATCH_KEY_BACKEND="${SYSWATCH_KEY_BACKEND:-}" SYSWATCH_KEY_GROUP_READABLE="${SYSWATCH_KEY_GROUP_READABLE:-}" /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
+  exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$SYSWATCH_STATE_DIR" SYSWATCH_PYTHON="${SYSWATCH_PYTHON:-python3}" SYSWATCH_STATE_ENCRYPTION="${SYSWATCH_STATE_ENCRYPTION:-}" SYSWATCH_STATE_EPHEMERAL="${SYSWATCH_STATE_EPHEMERAL:-}" SYSWATCH_KEY_DIR="${SYSWATCH_KEY_DIR:-}" SYSWATCH_KEY_BACKEND="${SYSWATCH_KEY_BACKEND:-}" SYSWATCH_KEY_GROUP_READABLE="${SYSWATCH_KEY_GROUP_READABLE:-}" /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
 fi
 exec /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
 SIGNAL
