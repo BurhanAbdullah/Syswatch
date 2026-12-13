@@ -14,6 +14,7 @@ AppPublisher=SYSWATCH project
 AppPublisherURL=https://github.com/BurhanAbdullah/Syswatch
 DefaultDirName={autopf}\SYSWATCH
 DisableProgramGroupPage=yes
+AllowNoIcons=yes
 DisableDirPage=yes
 OutputDir=..\..\dist\installer
 OutputBaseFilename=SYSWATCH-Setup-x64
@@ -33,6 +34,25 @@ LicenseFile=..\..\LICENSE
 [Files]
 Source: "..\..\dist\syswatch\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "service.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut to the SYSWATCH dashboard"; Flags: unchecked
+
+[INI]
+; An internet shortcut that opens the local dashboard in the default browser.
+Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://127.0.0.1:8080"
+
+[Icons]
+Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; Comment: "Open the SYSWATCH security dashboard"
+Name: "{autoprograms}\Uninstall SYSWATCH"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; Tasks: desktopicon
+
+[UninstallDelete]
+Type: files; Name: "{app}\SYSWATCH Dashboard.url"
+
+[Run]
+; Open the dashboard right after a successful (interactive) install, so it behaves like an app.
+Filename: "{app}\SYSWATCH Dashboard.url"; Description: "Open the SYSWATCH dashboard now"; Flags: postinstall shellexec nowait skipifsilent
 
 [Code]
 var
