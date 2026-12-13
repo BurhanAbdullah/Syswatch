@@ -297,3 +297,37 @@ def test_protected_state_key_outside_state_directory(tmp_path):
         ProtectedStateStore(tmp_path / "state").load()
     with pytest.raises(ValueError):
         ProtectedStateStore(tmp_path / "state", key_directory=tmp_path / "state" / "keys")
+
+
+# --- Ephemeral "no data saved to disk" mode ----------------------------------
+
+def test_ephemeral_mode_writes_nothing_to_disk(tmp_path, monkeypatch):
+    monkeypatch.setenv("SYSWATCH_STATE_EPHEMERAL", "1")
+    state = tmp_path / "sub" / "agent_state.json"
+    e = Engine(state)
+    assert e.ephemeral is True
+    e.ingest("new_port", "p")
+    e.ingest("reverse_shell", "r")
+    assert e.summary()["chains"]  # correlation still works in memory
+    # Nothing was created anywhere under tmp_path: no state file, no dir, no lock, no temp.
+    assert list(tmp_path.rglob("*")) == []
+
+
+def test_ephemeral_does_not_read_existing_state(tmp_path, monkeypatch):
+    state = tmp_path / "agent_state.json"
+    Engine(state).ingest("new_port", "persisted-marker")  # normal mode writes it
+    assert state.exists()
+    monkeypatch.setenv("SYSWATCH_STATE_EPHEMERAL", "1")
+    fresh = Engine(state)
+    assert fresh.summary()["events"] == []  # ignores on-disk state
+    before = state.read_bytes()
+    fresh.ingest("new_port", "x")
+    assert state.read_bytes() == before  # and never writes to it
+
+
+def test_ephemeral_explicit_flag_overrides_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("SYSWATCH_STATE_EPHEMERAL", "1")
+    e = Engine(tmp_path / "s.json", ephemeral=False)
+    assert e.ephemeral is False
+    e.ingest("new_port", "x")
+    assert (tmp_path / "s.json").exists()

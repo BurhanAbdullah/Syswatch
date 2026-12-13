@@ -393,8 +393,11 @@ def crypto_status():
         from syswatch.security import provider_status
     except Exception:
         return {'provider': {'available': False}, 'state_encryption': 'UNAVAILABLE'}
+    ephemeral = os.environ.get('SYSWATCH_STATE_EPHEMERAL', '').strip().lower() in ('1', 'on', 'true', 'yes')
     result = {'provider': provider_status(),
-              'state_encryption': os.environ.get('SYSWATCH_STATE_ENCRYPTION') or 'disabled'}
+              'state_encryption': os.environ.get('SYSWATCH_STATE_ENCRYPTION') or 'disabled',
+              'state_persistence': 'ephemeral (memory only)' if ephemeral else 'persistent (local disk)',
+              'network_egress': 'none (loopback-only; agent makes no outbound connections)'}
     if result['provider'].get('available'):
         try:
             from syswatch.security.keystore import KeyRing

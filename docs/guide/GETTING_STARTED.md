@@ -74,6 +74,18 @@ syswatch crypto selftest        # verify AES-256-GCM + post-quantum operations
 ```
 See `docs/security/KEY_MANAGEMENT.md` for enabling at-rest encryption of the service's state.
 
+## 6.5 Run it with no data saved (optional)
+
+SYSWATCH never sends anything off the machine (the agent makes no outbound connections; the
+dashboard is loopback-only). If you also want it to write **nothing to disk**, run it in
+ephemeral mode:
+
+```
+SYSWATCH_STATE_EPHEMERAL=1   # set in the service environment, or for a one-off run
+```
+
+Everything then stays in memory for the current session only. See `docs/security/PRIVACY.md`.
+
 ## 7. Turn on the dashboard login (shared computers)
 
 By default the dashboard has no login (it is loopback-only). On a multi-user machine you can require a token:

@@ -70,7 +70,7 @@ run_signal_bridge() {
   if [[ "$(id -u)" -eq 0 ]] && getent passwd syswatch >/dev/null 2>&1; then
     if command -v runuser >/dev/null 2>&1; then
       exec runuser -u syswatch -- env SYSWATCH_STATE_DIR="$state_dir" SYSWATCH_PYTHON="${SYSWATCH_PYTHON:-python3}" \
-        SYSWATCH_STATE_ENCRYPTION="${SYSWATCH_STATE_ENCRYPTION:-}" SYSWATCH_KEY_DIR="${SYSWATCH_KEY_DIR:-}" \
+        SYSWATCH_STATE_ENCRYPTION="${SYSWATCH_STATE_ENCRYPTION:-}" SYSWATCH_STATE_EPHEMERAL="${SYSWATCH_STATE_EPHEMERAL:-}" SYSWATCH_KEY_DIR="${SYSWATCH_KEY_DIR:-}" \
         SYSWATCH_KEY_BACKEND="${SYSWATCH_KEY_BACKEND:-}" SYSWATCH_KEY_GROUP_READABLE="${SYSWATCH_KEY_GROUP_READABLE:-}" \
         "$ROOT/syswatch/agents/feed_signal.sh" "$@"
     elif command -v setpriv >/dev/null 2>&1; then
