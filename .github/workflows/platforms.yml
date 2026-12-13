@@ -109,7 +109,8 @@ jobs:
             New-Item -ItemType Directory -Force out | Out-Null
             Move-Item -Force dist\installer\SYSWATCH-Setup-x64.exe "out\SYSWATCH-Setup-x64-$v.exe"
             if ($v -eq '0.9.0') {
-              Compress-Archive -Force -Path dist\syswatch\* -DestinationPath out\SYSWATCH-Windows-x64.zip
+              Copy-Item packaging\windows\Open-SYSWATCH.cmd dist\syswatch\
+            Compress-Archive -Force -Path dist\syswatch\* -DestinationPath out\SYSWATCH-Windows-x64.zip
             }
           }
       - name: Unit tests of the bundled code paths

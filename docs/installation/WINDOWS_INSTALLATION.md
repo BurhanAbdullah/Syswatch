@@ -21,6 +21,10 @@
 
 The installer starts the service and waits up to 60 s for `http://127.0.0.1:8080/api/health`.
 
+After a successful interactive install it **opens the dashboard automatically**, and it creates a **Start Menu** shortcut (“SYSWATCH Dashboard”) plus an optional desktop shortcut. SYSWATCH runs as a background service, so the dashboard is a browser view of it — closing the browser does not stop monitoring; the service keeps running and restarts at boot. Reopen it any time from the Start Menu shortcut or at `http://127.0.0.1:8080`.
+
+> Note: the **Scan** button is not functional on Windows yet — the scan engine is currently Linux-only, so it reports “unavailable” on Windows. Live monitoring, network/firewall posture, processes and encryption all work.
+
 ## Operate
 
 ```powershell
@@ -52,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\SYSWATCH\s
 
 ## Portable ZIP
 
-`SYSWATCH-Windows-x64.zip` contains the same bundle without a service. Run `syswatch.exe` for a console dashboard. State goes to `%LOCALAPPDATA%\SYSWATCH\state`.
+`SYSWATCH-Windows-x64.zip` contains the same bundle without a service. Run **`Open-SYSWATCH.cmd`** to start it and open the dashboard, or run `syswatch.exe` directly for a console dashboard. State goes to `%LOCALAPPDATA%\SYSWATCH\state`.
 
 ## Known limitations
 

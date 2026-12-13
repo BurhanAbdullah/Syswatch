@@ -80,7 +80,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'ISCC failed' }
           & packaging\windows\sign.ps1 -Files dist\installer\SYSWATCH-Setup-x64.exe
           Copy-Item dist\installer\SYSWATCH-Setup-x64.exe out\SYSWATCH-Setup-x64.exe
-          Compress-Archive -Force -Path dist\syswatch\* -DestinationPath out\SYSWATCH-Windows-x64.zip
+          Copy-Item packaging\windows\Open-SYSWATCH.cmd dist\syswatch\
+            Compress-Archive -Force -Path dist\syswatch\* -DestinationPath out\SYSWATCH-Windows-x64.zip
           python -m pip_audit --require-hashes -r requirements-crypto.txt --format cyclonedx-json --output out\SYSWATCH-Windows-x64.sbom.cdx.json
       - name: Smoke-test the built executable
         shell: pwsh
