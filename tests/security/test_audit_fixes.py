@@ -331,3 +331,27 @@ def test_ephemeral_explicit_flag_overrides_env(tmp_path, monkeypatch):
     assert e.ephemeral is False
     e.ingest("new_port", "x")
     assert (tmp_path / "s.json").exists()
+
+
+def test_api_post_rejects_oversized_body(tmp_path, monkeypatch):
+    server = _server_module()
+    monkeypatch.setattr(server.Handler, "log_message", lambda *a: None)
+    httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    import http.client
+
+    def post(cl):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        c.request("POST", "/api/scan", body=b"", headers={"Host": f"127.0.0.1:{port}", "Content-Length": str(cl)})
+        # send no actual body; we only care that the declared length is rejected before any read
+        try:
+            return c.getresponse().status
+        finally:
+            c.close()
+
+    try:
+        assert post(10 * 1024 * 1024) == 413
+        assert post(server.MAX_POST_BODY_BYTES + 1) == 413
+    finally:
+        httpd.shutdown()
