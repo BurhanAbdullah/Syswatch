@@ -8,16 +8,18 @@ syswatch dashboard</pre><p class="muted">The dashboard runs locally on <code>htt
 // Shows nothing when no release exists, so the page never links to a
 // missing artifact.
 (function () {
-  var API = 'https://api.github.com/repos/BurhanAbdullah/Syswatch/releases/latest';
+  var API = 'https://api.github.com/repos/BurhanAbdullah/Syswatch/releases?per_page=5';
   fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (rel) {
-      if (!rel || !rel.assets || !rel.assets.length) { return; }
+    .then(function (list) {
+      var rel = Array.isArray(list) ? list.filter(function (r) { return !r.draft && r.assets && r.assets.length; })[0] : null;
+      if (!rel) { return; }
       var box = document.getElementById('live-releases');
       var tag = document.getElementById('live-release-tag');
       var assets = document.getElementById('live-release-assets');
-      tag.textContent = 'Version ' + (rel.tag_name || '') + ' — published ' +
-        (rel.published_at ? rel.published_at.slice(0, 10) : '');
+      tag.textContent = (rel.prerelease ? 'PREVIEW (unsigned) · ' : '') + 'Version ' + (rel.tag_name || '') +
+        ' — published ' + (rel.published_at ? rel.published_at.slice(0, 10) : '') +
+        (rel.prerelease ? ' · verify the SHA-256 checksum before installing; your OS will warn that it is unsigned.' : '');
       rel.assets.forEach(function (a) {
         var name = (a.name || '').toLowerCase();
         var label = name.endsWith('.deb') ? 'Download for Ubuntu / Debian'
