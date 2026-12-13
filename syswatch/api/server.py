@@ -54,6 +54,7 @@ try:
 except ValueError:
     PORT = -1
 LOOPBACK_HOSTS = {'127.0.0.1', 'localhost', '[::1]'}
+MAX_POST_BODY_BYTES = 64 * 1024  # POST endpoints take no body; refuse larger uploads (defence-in-depth)
 
 
 def validate_bind(host, port):
@@ -559,6 +560,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({'ok': False, 'error': 'untrusted host or origin'}, 403)
         if not self.authorized(urlparse(self.path).path):
             return self.deny_unauthorized()
+        # Defence-in-depth: the POST endpoints take no request body, so refuse any
+        # declared body above a small bound instead of letting a client tie up the
+        # connection with a large or unbounded upload.
+        try:
+            declared = int(self.headers.get('Content-Length', '0') or '0')
+        except ValueError:
+            return self.send_json({'ok': False, 'error': 'invalid Content-Length'}, 400)
+        if declared > MAX_POST_BODY_BYTES:
+            return self.send_json({'ok': False, 'error': 'request body too large'}, 413)
         if urlparse(self.path).path == '/api/scan':
             return self.send_json(run_scan())
         self.send_error(404)
