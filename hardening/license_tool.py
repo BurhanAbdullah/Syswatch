@@ -83,6 +83,13 @@ def _load_seed() -> bytes:
 
 def cmd_issue(args: argparse.Namespace) -> int:
     seed = _load_seed()
+    if args.trial:
+        # A trial unlocks every paid feature for one week, then the install
+        # verifies the expiry locally and falls back to the free edition.
+        args.edition = lic.ENTERPRISE
+        args.days = 7
+        if not args.features:
+            args.features = ",".join(sorted(lic.PAID_FEATURES))
     features = [f.strip() for f in (args.features or "").split(",") if f.strip()]
     unknown = sorted(set(features) - lic.PAID_FEATURES - lic.COMMUNITY_FEATURES)
     if unknown:
@@ -143,6 +150,8 @@ def main(argv: list[str]) -> int:
     p_issue.add_argument("--edition", default=lic.PRO, choices=[lic.PRO, lic.ENTERPRISE, lic.COMMUNITY])
     p_issue.add_argument("--features", default="")
     p_issue.add_argument("--days", type=int, default=365, help="0 means perpetual")
+    p_issue.add_argument("--trial", action="store_true",
+                         help="7-day Enterprise trial: all paid features, expires in a week")
     p_issue.add_argument("--hosts", type=int, default=1)
     p_issue.add_argument("--out", default="")
     p_issue.set_defaults(func=cmd_issue)
