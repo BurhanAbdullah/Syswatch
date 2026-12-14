@@ -569,6 +569,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve(WEB / 'index.html', 'text/html; charset=utf-8')
         if path == '/manifest.webmanifest':
             return self.serve(WEB / 'manifest.webmanifest', 'application/manifest+json')
+        # Fixed allowlist of static assets for the installable dashboard (PWA). The
+        # names are hardcoded here, so there is no path-traversal surface.
+        static_assets = {
+            '/sw.js': ('sw.js', 'text/javascript; charset=utf-8'),
+            '/icon-192.png': ('icon-192.png', 'image/png'),
+            '/icon-512.png': ('icon-512.png', 'image/png'),
+            '/icon-maskable-512.png': ('icon-maskable-512.png', 'image/png'),
+            '/apple-touch-icon.png': ('apple-touch-icon.png', 'image/png'),
+            '/icon.svg': ('icon.svg', 'image/svg+xml'),
+        }
+        if path in static_assets:
+            name, ctype = static_assets[path]
+            return self.serve(WEB / name, ctype)
         self.send_error(404)
 
     def do_POST(self):
