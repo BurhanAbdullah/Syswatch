@@ -33,6 +33,10 @@ try:
 except Exception:
     prediction_predict = lambda: {'status': 'UNAVAILABLE', 'source': 'local_behavior_baseline', 'samples': 0, 'horizon_steps': 0, 'forecasts': {}, 'actions_taken': False, 'security_verdict': 'NONE'}
 try:
+    from anomaly_model import analyze as anomaly_analyze
+except Exception:
+    anomaly_analyze = None
+try:
     from policy_engine import evaluate as policy_evaluate
 except Exception:
     policy_evaluate = None
@@ -520,6 +524,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({'timestamp': int(time.time()), 'processes': process_lineage()})
         if path == '/api/baseline':
             return self.send_json(baseline_observe(metrics()))
+        if path == '/api/anomaly':
+            if anomaly_analyze is None:
+                return self.send_json({'status': 'UNAVAILABLE'})
+            try:
+                from behavioral_baseline import Baseline
+                keys = ('cpu', 'memory', 'disk', 'processes', 'load1')
+                history = [{k: s[k] for k in keys if k in s} for s in Baseline().samples]
+                m = metrics()
+                current = {
+                    'cpu': float(m.get('cpu', 0)),
+                    'memory': float(m.get('memory', 0)),
+                    'disk': float(m.get('disk', 0)),
+                    'processes': float(m.get('processes', 0)),
+                    'load1': float(m.get('load', {}).get('1m', 0)),
+                }
+                return self.send_json(anomaly_analyze(history, current))
+            except Exception as exc:
+                return self.send_json({'status': 'UNAVAILABLE', 'error': str(exc)})
         if path == '/api/agent':
             try:
                 return self.send_json(agent_summary())
