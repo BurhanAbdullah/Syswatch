@@ -84,10 +84,10 @@ def _load_seed() -> bytes:
 def cmd_issue(args: argparse.Namespace) -> int:
     seed = _load_seed()
     if args.trial:
-        # A trial unlocks every paid feature for one week, then the install
+        # A trial unlocks every paid feature for one month, then the install
         # verifies the expiry locally and falls back to the free edition.
         args.edition = lic.ENTERPRISE
-        args.days = 7
+        args.days = 30
         if not args.features:
             args.features = ",".join(sorted(lic.PAID_FEATURES))
     features = [f.strip() for f in (args.features or "").split(",") if f.strip()]
