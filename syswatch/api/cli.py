@@ -18,17 +18,17 @@ from syswatch.api.doctor import main as run_doctor
 
 
 def run_scan() -> int:
-    engine = ROOT / "core" / "engine.sh"
+    engine = ROOT / "syswatch" / "core" / "engine.sh"
     if not engine.exists():
         print(json.dumps({"ok": False, "error": "Security engine not found"}, indent=2))
         return 1
     try:
         proc = subprocess.run(
-            ["bash", str(engine)], cwd=str(ROOT), text=True,
-            capture_output=True, timeout=60, check=False,
+            ["bash", str(engine)], cwd=str(engine.parent.parent), text=True,
+            capture_output=True, timeout=120, check=False,
         )
     except subprocess.TimeoutExpired:
-        print(json.dumps({"ok": False, "error": "Scan timed out after 60 seconds"}, indent=2))
+        print(json.dumps({"ok": False, "error": "Scan timed out after 120 seconds"}, indent=2))
         return 1
     output = (proc.stdout + proc.stderr).strip()
     print(json.dumps({"ok": proc.returncode == 0, "exit_code": proc.returncode, "output": output[-12000:]}, indent=2))
