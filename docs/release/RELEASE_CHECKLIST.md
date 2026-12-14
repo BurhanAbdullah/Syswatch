@@ -44,7 +44,7 @@ Without the secrets, builds print `UNSIGNED` and record `signed: false` in `buil
 ## 5. Release notes must state
 - [ ] Supported vs preview platforms; validated architectures; unsupported features
 - [ ] Cryptography actually implemented (`docs/security/POST_QUANTUM_CRYPTOGRAPHY.md`); no "quantum-proof"; no FIPS claim
-- [ ] Known limitations (Linux service has no crypto provider; scan is Linux-only and currently non-functional; no remote management; no API authentication)
+- [ ] Known limitations (Linux service has no crypto provider; scan is Linux-only and runs a bounded set of read-only checks; no remote management; no API authentication)
 
 ## 6. Approval
 - [ ] A maintainer other than the change author reviews the final audit report and approves publication
