@@ -1,4 +1,44 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SYSWATCH — Documentation</title><link rel="stylesheet" href="styles.css"></head><body><div class="wrap"><nav class="nav" aria-label="Primary navigation"><a class="brand" href="index.html"><img src="logo.svg" alt="SYSWATCH logo"><span><b>SYSTEM <span>WATCH</span></b><small>MONITOR · PROTECT · STAY AHEAD</small></span></a><div class="links"><a href="features.html">Features</a><a href="security.html">Security</a><a href="documentation.html">Documentation</a><a href="download.html">Download</a><a href="editions.html">Editions</a><a href="about.html">About</a><a class="github" href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></div></nav><section class="section"><div class="eyebrow">DOCUMENTATION</div><h1>Build, install and understand SYSWATCH.</h1><p class="lead">Repository documentation is the source of truth for implementation, validation and security boundaries.</p><div class="doclist"><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/architecture.md"><strong>Architecture</strong><span>System components and data flow.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/platform-roadmap.md"><strong>Platform Roadmap</strong><span>Platform support and validation boundaries.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/policy-engine.md"><strong>Policy Engine</strong><span>Read-only policy and evidence behavior.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/prediction-engine.md"><strong>Prediction Engine</strong><span>Bounded local prediction design.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/protected-state.md"><strong>Protected State</strong><span>Integrity and persistence boundary.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/supply-chain.md"><strong>Supply Chain</strong><span>Dependency, SBOM and release evidence.</span></a></div><h2 style="margin-top:55px">Development install</h2><pre>git clone https://github.com/BurhanAbdullah/Syswatch.git
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SYSWATCH — Documentation</title><link rel="stylesheet" href="styles.css"></head><body><div class="wrap"><nav class="nav" aria-label="Primary navigation"><a class="brand" href="index.html"><img src="logo.svg" alt="SYSWATCH logo"><span><b>SYSTEM <span>WATCH</span></b><small>MONITOR · PROTECT · STAY AHEAD</small></span></a><div class="links"><a href="features.html">Features</a><a href="security.html">Security</a><a href="documentation.html">Documentation</a><a href="download.html">Download</a><a href="editions.html">Editions</a><a href="about.html">About</a><a class="github" href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></div></nav><section class="section"><div class="eyebrow">DOCUMENTATION</div><h1>Build, install and understand SYSWATCH.</h1><p class="lead">Repository documentation is the source of truth for implementation, validation and security boundaries.</p>
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:22px 0}
+.step{background:#0c171f;border:1px solid #16303a;border-radius:12px;padding:18px}
+.step h3{margin:.1em 0 .4em;color:#22d3ee;font-size:1.05rem}
+.step ol{margin:.4em 0 0 1.1em;padding:0;line-height:1.5}
+.step code{background:#071016;border:1px solid #16303a;border-radius:5px;padding:1px 5px;font-size:.85em;word-break:break-all}
+.steps .note{color:#8aa}
+</style>
+<div class="eyebrow" style="margin-top:28px">GET STARTED · INSTALL &amp; USE</div>
+<h2>Up and running in three steps</h2>
+<div class="steps">
+  <div class="step"><h3>Windows 10/11</h3><ol>
+    <li>Download <code>SYSWATCH-Setup-x64.exe</code> and <code>SHA256SUMS.txt</code>.</li>
+    <li>Verify the checksum, then run the installer (click through the unsigned-app warning).</li>
+    <li>It opens the dashboard automatically; reopen any time from the <b>SYSWATCH Dashboard</b> Start-Menu shortcut.</li>
+  </ol></div>
+  <div class="step"><h3>macOS 13+ (Apple Silicon)</h3><ol>
+    <li>Download <code>SYSWATCH-macOS-arm64.pkg</code>; verify its checksum.</li>
+    <li>Install: <code>sudo installer -pkg SYSWATCH-macOS-arm64.pkg -target /</code></li>
+    <li>Open <code>http://127.0.0.1:8080</code>.</li>
+  </ol></div>
+  <div class="step"><h3>Ubuntu 24.04</h3><ol>
+    <li><code>sudo apt install ./syswatch_&lt;version&gt;_amd64.deb</code></li>
+    <li><code>syswatch status</code> · <code>syswatch health</code></li>
+    <li>Open <code>http://127.0.0.1:8080</code>.</li>
+  </ol></div>
+  <div class="step"><h3>Phone (Android / iPhone)</h3><ol>
+    <li>Point your phone's browser at a running SYSWATCH dashboard (over an SSH tunnel to your PC).</li>
+    <li>Android Chrome: <b>Install app</b>. iPhone Safari: <b>Add to Home Screen</b>.</li>
+    <li class="note">A full unrooted-Android device monitor isn't possible; the phone installs the dashboard and views a SYSWATCH agent on a computer.</li>
+  </ol></div>
+</div>
+<div class="notice"><strong>Privacy &amp; control.</strong> SYSWATCH is local-first: the dashboard is loopback-only and the agent makes no outbound connections (<code>no data is sent anywhere</code>). Run it with <code>SYSWATCH_STATE_EPHEMERAL=1</code> to save nothing to disk, or enable AES-256-GCM encryption of stored evidence. Service control requires administrator rights.</div>
+<div class="doclist" style="margin-top:8px">
+  <a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/guide/GETTING_STARTED.md"><strong>Getting Started guide</strong><span>Download, verify, install and use — all platforms.</span></a>
+  <a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/guide/MOBILE.md"><strong>Using it from a phone</strong><span>Install the dashboard as an app; honest mobile limits.</span></a>
+  <a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/guide/VIDEO_SCRIPT.md"><strong>Video walkthrough script</strong><span>Download → verify → install → use.</span></a>
+  <a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/security/PRIVACY.md"><strong>Privacy &amp; data handling</strong><span>What is and isn't stored or sent.</span></a>
+</div>
+<div class="doclist"><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/architecture.md"><strong>Architecture</strong><span>System components and data flow.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/platform-roadmap.md"><strong>Platform Roadmap</strong><span>Platform support and validation boundaries.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/policy-engine.md"><strong>Policy Engine</strong><span>Read-only policy and evidence behavior.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/prediction-engine.md"><strong>Prediction Engine</strong><span>Bounded local prediction design.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/protected-state.md"><strong>Protected State</strong><span>Integrity and persistence boundary.</span></a><a class="doc" href="https://github.com/BurhanAbdullah/Syswatch/blob/main/docs/supply-chain.md"><strong>Supply Chain</strong><span>Dependency, SBOM and release evidence.</span></a></div><h2 style="margin-top:55px">Development install</h2><pre>git clone https://github.com/BurhanAbdullah/Syswatch.git
 cd Syswatch
 sudo SYSWATCH_REF=main ./install.sh
 
