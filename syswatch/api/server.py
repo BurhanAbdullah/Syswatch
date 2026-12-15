@@ -513,7 +513,18 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/metrics':
             return self.send_json(metrics())
         if path == '/api/network-intelligence':
-            return self.send_json(network_intelligence())
+            data = network_intelligence()
+            try:
+                import geoip
+                for conn in data.get('connections', []):
+                    addr = (conn.get('peer') or {}).get('address')
+                    located = geoip.resolve(addr) if addr else None
+                    if located:
+                        conn['geo'] = located
+                data['geo_status'] = geoip.status()
+            except Exception:
+                data['geo_status'] = {'available': False}
+            return self.send_json(data)
         if path == '/api/filesystem-behavior':
             return self.send_json(filesystem_behavior())
         if path == '/api/prediction':

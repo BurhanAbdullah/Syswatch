@@ -1,168 +1,369 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SYSWATCH // Endpoint Security</title><meta name="theme-color" content="#05080d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SYSWATCH"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script>/* apply saved theme before paint to avoid a flash */(function(){try{var t=localStorage.getItem('syswatch_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SYSWATCH</title>
+<meta name="theme-color" content="#0a0f1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SYSWATCH">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>/* apply saved theme before paint */(function(){try{var t=localStorage.getItem('syswatch_theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
 <style>
-/* ===== Theme tokens ===== */
 :root{
-  --bg:#05090f;--bg2:#0c2230;--grid:#0d1a24;
-  --panel-a:#0c171fe6;--panel-b:#070f16e6;--line:#17303c;--line2:#0f2029;
-  --text:#e7f3f6;--muted:#7694a0;
-  --good:#39df8b;--warn:#ffca5c;--bad:#ff5b7a;
-  --accent:#3bd7ff;--accent2:#a88bff;--glow:#3bd7ff55;
+  --bg:#0a0f1c; --bg2:#0d1424; --side:#0c1322; --panel:#111a2e; --panel2:#0e1627;
+  --ink:#eaf1fb; --mut:#8695ad; --line:rgba(140,170,210,.12);
+  --accent:#5b8cff; --accent2:#7aa2ff; --cy:#36e0d4;
+  --ok:#36d39a; --warn:#ffb84d; --dang:#ff5c7a;
+  --hero1:#15356b; --hero2:#0f2147; --shadow:0 20px 50px rgba(0,0,0,.35);
 }
-html[data-theme="neon"]{--bg:#070410;--bg2:#2a0f3d;--grid:#180a28;--panel-a:#140a24e6;--panel-b:#0b0618e6;--line:#34204e;--line2:#1d1230;--text:#f3e9ff;--muted:#9f87bd;--accent:#d06bff;--accent2:#5be6ff;--glow:#d06bff55;}
-html[data-theme="matrix"]{--bg:#030806;--bg2:#06220f;--grid:#07160d;--panel-a:#06140bdd;--panel-b:#030b07dd;--line:#123a22;--line2:#0b241544;--text:#c9ffd9;--muted:#5f9873;--good:#49ff9b;--accent:#28ff82;--accent2:#9cff5e;--glow:#28ff8255;}
-html[data-theme="amber"]{--bg:#0d0702;--bg2:#2e1803;--grid:#1a0f05;--panel-a:#180f05e6;--panel-b:#0c0702e6;--line:#3d2810;--line2:#241708;--text:#ffe9c7;--muted:#b08a5c;--accent:#ffb347;--accent2:#ff7a59;--glow:#ffb34755;}
-html[data-theme="light"]{--bg:#eef3f7;--bg2:#d4e4f0;--grid:#d8e2ea;--panel-a:#ffffffee;--panel-b:#f3f7faee;--line:#d3dde5;--line2:#e4ebf0;--text:#0f2731;--muted:#5d7682;--good:#12a85e;--warn:#c9881b;--bad:#e0315a;--accent:#0a86c7;--accent2:#6a4bd6;--glow:#0a86c733;}
-
+[data-theme=light]{
+  --bg:#f3f6fc; --bg2:#eef2f9; --side:#ffffff; --panel:#ffffff; --panel2:#f6f9ff;
+  --ink:#121a2b; --mut:#5d6b84; --line:rgba(20,40,80,.1);
+  --accent:#2f6bff; --accent2:#2f6bff; --cy:#0fb5ab;
+  --ok:#17b981; --warn:#e8930c; --dang:#e23d5f;
+  --hero1:#1e3f86; --hero2:#2a53a8; --shadow:0 18px 40px rgba(40,70,130,.12);
+}
 *{box-sizing:border-box}
-html,body{min-height:100%}
-body{margin:0;color:var(--text);font:12px/1.5 ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;background:var(--bg);overflow-x:hidden}
-/* animated futuristic backdrop */
-.bg{position:fixed;inset:0;z-index:-2;background:
-  radial-gradient(900px 500px at 82% -8%,var(--bg2) 0,transparent 60%),
-  radial-gradient(700px 600px at -5% 110%,var(--bg2) 0,transparent 55%),
-  var(--bg)}
-.bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(circle at 50% 30%,#000 0,transparent 78%);opacity:.5;animation:drift 32s linear infinite}
-@keyframes drift{to{background-position:440px 440px,440px 440px}}
-.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 0,var(--accent) 50%,transparent 100%);opacity:.04;height:200%;animation:scan 7s linear infinite}
-@keyframes scan{from{transform:translateY(-50%)}to{transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.bg::before,.bg::after{animation:none}}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);padding:20px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.5px;padding:6px 8px 18px}
+.logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--cy));display:grid;place-items:center;color:#fff;font-size:15px;box-shadow:0 6px 16px rgba(91,140,255,.4)}
+.logo span b{color:var(--accent2)}
+.navlbl{font-size:10px;letter-spacing:2px;color:var(--mut);padding:14px 10px 6px;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:var(--mut);text-decoration:none;cursor:pointer;font-weight:600;font-size:13px}
+.nav:hover{background:var(--panel2);color:var(--ink)}
+.nav.on{background:linear-gradient(90deg,rgba(91,140,255,.16),transparent);color:var(--ink)}
+.nav .i{width:16px;text-align:center;opacity:.9}
+.grow{flex:1}
+.side .btn{width:100%}
+.btn{appearance:none;border:0;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font:inherit;font-weight:700;font-size:13px;padding:12px 14px;cursor:pointer;box-shadow:0 10px 22px rgba(47,107,255,.3)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);box-shadow:none}
+.btn:hover{filter:brightness(1.05)}
+.main{padding:22px 26px 60px;max-width:1240px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.top h1{font-size:20px;margin:0;font-weight:800;letter-spacing:.2px}
+.top .sub{color:var(--mut);font-size:12.5px}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:999px}
+.ic{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;font-size:16px}
+.ic:hover{background:var(--panel2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.row{display:grid;gap:16px;margin-bottom:16px}
+.r-hero{grid-template-columns:1.25fr 1fr}
+.r-2{grid-template-columns:1fr 1fr}
+@media(max-width:1000px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;overflow:auto}.grow{display:none}.r-hero,.r-2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 4px;font-size:13px;font-weight:700}
+.card .cap{color:var(--mut);font-size:11.5px;margin:0 0 14px}
+.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;border:0}
+.hero .cap{color:rgba(255,255,255,.65)}
+.posture{display:flex;align-items:center;gap:22px}
+.ring{position:relative;width:132px;height:132px;flex:0 0 auto}
+.ring svg{transform:rotate(-90deg)}
+.ring .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .grade{font-size:40px;font-weight:800;line-height:1}
+.ring .pscore{font-size:12px;color:rgba(255,255,255,.7)}
+.ptxt h2{margin:0 0 6px;font-size:18px}
+.ptxt p{margin:0;color:rgba(255,255,255,.75);font-size:13px;max-width:320px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile .n{font-size:26px;font-weight:800}
+.tile .l{font-size:11.5px;color:var(--mut);margin-top:2px}
+.feed{display:flex;flex-direction:column;gap:11px;max-height:330px;overflow:auto}
+.atk{border:1px solid var(--line);border-left:3px solid var(--dang);border-radius:12px;padding:12px 14px;background:var(--panel2)}
+.atk .r1{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.atk .nm{font-weight:700}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.4px;padding:3px 9px;border-radius:7px;background:rgba(91,140,255,.14);color:var(--accent2)}
+.bar{height:5px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:9px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--cy))}
+.bar.hot>i{background:linear-gradient(90deg,#c23350,var(--dang))}
+.src{font-size:12px;color:var(--mut);margin-top:9px}
+.ip{color:var(--dang);font-weight:700}.loc{color:var(--cy);font-weight:600}
+.empty{color:var(--mut);font-size:12.5px;text-align:center;padding:22px;border:1px dashed var(--line);border-radius:12px}
+.meter{display:flex;align-items:center;gap:10px;margin:10px 0}
+.meter .l{width:50px;color:var(--mut);font-size:12px}.meter .v{width:46px;text-align:right;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:10.5px;letter-spacing:.6px;padding:8px;border-bottom:1px solid var(--line);text-transform:uppercase}
+td{padding:9px 8px;border-bottom:1px solid var(--line)}
+.sc-PUBLIC_UNASSESSED{color:var(--warn);font-weight:700}
+.geo{position:relative;height:280px;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(rgba(140,170,210,.06) 1px,transparent 1px) 0 0/100% 28px,
+  linear-gradient(90deg,rgba(140,170,210,.06) 1px,transparent 1px) 0 0/40px 100%,var(--panel2)}
+.geo svg{position:absolute;inset:0;width:100%;height:100%}
+.geo .ov{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:12.5px;text-align:center;padding:24px}
+.pt{fill:var(--dang)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.kv span:first-child{color:var(--mut)}
+.act{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.act .mk{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:0 0 auto}
+.act .t{font-weight:600}.act .d{color:var(--mut);font-size:12px}
+.scanout{color:var(--mut);font-size:12.5px;margin-top:10px}
+</style></head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><span class="mark">◈</span><span>SYS<b>WATCH</b></span></div>
+    <div class="navlbl">Workspace</div>
+    <a class="nav on" data-go="overview"><span class="i">▦</span> Overview</a>
+    <a class="nav" data-go="attacks"><span class="i">⚠</span> Threats</a>
+    <a class="nav" data-go="net"><span class="i">⇄</span> Network</a>
+    <a class="nav" data-go="origins"><span class="i">◎</span> Origins</a>
+    <a class="nav" data-go="system"><span class="i">▣</span> System</a>
+    <div class="grow"></div>
+    <button class="btn ghost" id="install" style="display:none;margin-bottom:10px">Install app</button>
+    <button class="btn" id="scan">Run new scan</button>
+  </aside>
 
-header{height:54px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);z-index:9}
-.brand{font-weight:900;letter-spacing:3px;font-size:15px;text-shadow:0 0 18px var(--glow);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.brand .ac{color:var(--accent)}
-.htools{display:flex;align-items:center;gap:14px}
-.live{color:var(--good);font-weight:700;display:inline-flex;align-items:center;gap:7px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 var(--good);animation:pulse 2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 70%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
-.clock{color:var(--muted)}
-.theme{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;letter-spacing:1px}
-select#themesel{background:var(--panel-b);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
-select#themesel:hover{border-color:var(--accent)}
+  <main class="main">
+    <div class="top">
+      <div>
+        <h1>Overview</h1>
+        <div class="sub">Local first endpoint monitoring. No cloud account. No data leaves this machine.</div>
+      </div>
+      <div class="spacer"></div>
+      <span class="chip"><span class="dot" id="live"></span> <span id="host">host</span></span>
+      <span class="chip" id="edition">Free</span>
+      <div class="ic" id="theme" title="Switch theme">☾</div>
+    </div>
 
-main{max-width:1760px;margin:auto;padding:14px}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:9px;align-items:start}
-.card{background:linear-gradient(150deg,var(--panel-a),var(--panel-b));border:1px solid var(--line);border-radius:11px;padding:12px 13px;position:relative;overflow:hidden;box-shadow:0 12px 32px #0005;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
-.card::before{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.55}
-.card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 22px 60px #0007,0 0 0 1px var(--glow)}
-.card{min-width:0}
-.hero{grid-column:span 8}.posture{grid-column:span 4}.metric{grid-column:span 3}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:1/-1}
-h2{font-size:18px;margin:3px 0 7px}
-h3{margin:0 0 8px;font-size:9.5px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
-.sub{color:var(--muted);line-height:1.5;font-size:11px}
-.hostname{font-size:20px;font-weight:800;letter-spacing:.5px}
-.hostmeta{display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;color:var(--muted)}
-.hostmeta b{color:var(--text)}
-.score{font-size:37px;font-weight:900;line-height:1;text-shadow:0 0 22px currentColor}
-.score.good{color:var(--good)}.score.warn{color:var(--warn)}.score.bad{color:var(--bad)}
-.statusrow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line2)}
-.ok{color:var(--good)}.warning{color:var(--warn)}.danger{color:var(--bad)}
-.value{font-size:24px;font-weight:800;letter-spacing:.5px}
-.unit{font-size:11px;color:var(--muted);font-weight:400}
-.bar{height:6px;background:var(--line2);margin-top:10px;border-radius:8px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .5s ease;box-shadow:0 0 12px var(--glow)}
-.mini{color:var(--muted);margin-top:7px;font-size:11px}
-.chart{height:72px;width:100%;display:block;overflow:hidden}
-.chart polyline{fill:none;stroke:var(--accent);stroke-width:2.2;filter:drop-shadow(0 0 6px var(--glow));stroke-linejoin:round;stroke-linecap:round}
-.chart .gridline{stroke:var(--line2);stroke-width:1}
-.network{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
-.netitem{padding:11px;background:var(--panel-b);border:1px solid var(--line2);border-radius:9px}
-.netitem b{display:block;margin-bottom:5px}
-.pill{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:3px 9px}
-.chain{border-left:2px solid var(--bad);padding:11px 13px;margin:9px 0;background:color-mix(in srgb,var(--bad) 7%,transparent);border-radius:0 9px 9px 0}
-.chain b{color:var(--text)}.chain .muted{margin-top:4px}
-.actions{display:flex;gap:9px;flex-wrap:wrap}
-button{background:color-mix(in srgb,var(--accent) 14%,var(--panel-b));border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--text);padding:10px 14px;border-radius:9px;cursor:pointer;font:inherit;font-weight:600;letter-spacing:.5px;transition:all .16s ease}
-button:hover{border-color:var(--accent);box-shadow:0 0 16px var(--glow);transform:translateY(-1px)}
-table{width:100%;border-collapse:collapse;table-layout:fixed}
-td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line2)}
-th{color:var(--muted);font-size:9px;letter-spacing:1px}
-.event{padding:7px 0;border-bottom:1px solid var(--line2)}
-.eventtime{color:var(--muted);margin-right:8px}
-.muted{color:var(--muted)}.empty{color:var(--muted);padding:9px 0}
-.footer{color:var(--muted);text-align:center;padding:26px;opacity:.8}
-.badge{font-size:9px;border:1px solid var(--line);padding:3px 7px;border-radius:5px;color:var(--muted);letter-spacing:.5px}
-td,th,.event,.netitem,.statusrow span,.chain,.mini,.hostmeta,.step .d,.step .t,.alertbar .msg,.alertbar .act,.ind,.ind .v,.ind .a{overflow-wrap:anywhere;word-break:break-word;min-width:0}
-/* incident banner */
-.alertbar{display:flex;align-items:center;gap:14px;margin:0 0 10px;padding:12px 15px;border-radius:12px;border:1px solid var(--bad);background:linear-gradient(100deg,color-mix(in srgb,var(--bad) 20%,var(--panel-b)),var(--panel-b));box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 28%,transparent),0 12px 34px #0006}
-.alertbar.crit{animation:alarm 1.5s ease-in-out infinite}
-@keyframes alarm{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 28%,transparent),0 0 18px color-mix(in srgb,var(--bad) 18%,transparent)}50%{box-shadow:0 0 0 1px var(--bad),0 0 38px color-mix(in srgb,var(--bad) 50%,transparent)}}
-.alertbar .sev{font-weight:900;font-size:20px;color:var(--bad);text-shadow:0 0 16px var(--bad);letter-spacing:1px;white-space:nowrap}
-.alertbar .msg{flex:1;min-width:0}.alertbar .msg b{color:var(--text)}.alertbar .act{color:var(--muted);margin-top:2px}
-@media(prefers-reduced-motion:reduce){.alertbar.crit{animation:none}}
-/* attack story timeline */
-.story{position:relative;margin:4px 0 0;padding-left:15px}
-.story::before{content:"";position:absolute;left:4px;top:5px;bottom:5px;width:2px;background:linear-gradient(var(--accent),transparent)}
-.step{position:relative;padding:0 0 10px 10px}
-.step::before{content:"";position:absolute;left:-15px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px var(--glow)}
-.step.cri::before,.step.hig::before{background:var(--bad);box-shadow:0 0 9px var(--bad)}
-.step.med::before{background:var(--warn);box-shadow:0 0 9px var(--warn)}
-.step .t{color:var(--muted);font-size:10px}.step .d{margin-top:1px}
-/* indicators */
-.ind{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line2)}
-.ind .ic{width:20px;text-align:center;color:var(--accent);font-size:14px;flex:0 0 auto;text-shadow:0 0 10px var(--glow)}
-.ind .k{font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
-.ind .v{font-weight:600;overflow-wrap:anywhere}.ind .a{color:var(--muted);font-size:11px;margin-top:1px}
-@media(max-width:1000px){.hero,.posture,.metric,.wide,.side{grid-column:1/-1}.network{grid-template-columns:minmax(0,1fr)}.htools{gap:9px}.theme span{display:none}}
-@media(max-width:620px){header{padding:0 11px}.brand{font-size:12px;letter-spacing:1px}.brandsub{display:none}.clock{display:none}.htools{gap:7px}select#themesel{padding:5px 7px;font-size:11px}}
-</style></head><body><div class="bg"></div>
-<header><div class="brand">SYSWATCH<span class="ac">//</span><span class="brandsub">ENDPOINT SECURITY</span></div>
-<div class="htools"><span class="live"><span class="dot"></span>AGENT ONLINE</span><span class="clock" id="clock">—</span>
-<label class="theme"><span>THEME</span><select id="themesel" onchange="setTheme(this.value)" aria-label="Dashboard theme"><option value="cyber">Cyber</option><option value="neon">Neon</option><option value="matrix">Matrix</option><option value="amber">Amber</option><option value="light">Light</option></select></label></div></header><main><div id="alertbar" class="alertbar" hidden></div><div class="grid">
-<section class="card hero"><h3>ENDPOINT</h3><div class="hostname" id="hostname">Discovering host…</div><div class="sub" id="platform">—</div><div class="hostmeta"><span>UPTIME <b id="uptime">—</b></span><span>LOAD <b id="load">—</b></span><span>INTERFACES <b id="ifaces">—</b></span><span>LISTENING <b id="portcount">—</b></span></div></section>
-<section class="card posture"><h3>SECURITY POSTURE</h3><div class="score good" id="posture">—</div><div class="sub">derived from available local security signals</div><div style="margin-top:10px" id="health"></div></section>
-<section class="card metric"><h3>CPU</h3><div class="value" id="cpu">—</div><div class="bar"><i id="cpub"></i></div><div class="mini">live host utilization</div><svg class="chart" id="cpuchart" viewBox="0 0 400 105"></svg></section>
-<section class="card metric"><h3>MEMORY</h3><div class="value" id="mem">—</div><div class="bar"><i id="memb"></i></div><div class="mini">available RAM / swap via host</div><svg class="chart" id="memchart" viewBox="0 0 400 105"></svg></section>
-<section class="card metric"><h3>DISK</h3><div class="value" id="disk">—</div><div class="bar"><i id="diskb"></i></div><div class="mini" id="diskfree">— free</div><svg class="chart" id="diskchart" viewBox="0 0 400 105"></svg></section>
-<section class="card metric"><h3>THREAT INTELLIGENCE</h3><div class="value" id="risk">UNKNOWN</div><div class="mini" id="score">score — · confidence —</div><div style="margin-top:16px" class="badge">CAUSAL ENGINE</div></section>
-<section class="card wide"><h3>RESOURCE TELEMETRY · LAST 60 SAMPLES</h3><div class="sub">Live local telemetry. Samples are maintained in the browser for the current session.</div><svg class="chart" id="loadchart" viewBox="0 0 800 150" style="height:104px"></svg></section>
-<section class="card side"><h3>PREDICTION ENGINE</h3><div class="value" id="prediction-status">—</div><div class="mini" id="prediction-meta">Local bounded forecast · no security verdict · no actions</div><div id="prediction" style="margin-top:10px"><div class="empty">Waiting for prediction telemetry…</div></div></section>
-<section class="card side"><h3>NETWORK SECURITY</h3><div class="network" id="network"><div class="empty">Collecting interfaces…</div></div></section>
-<section class="card wide"><h3>ATTACK STORY · WHAT HAPPENED, IN ORDER</h3><div id="chains" class="empty">No active chains.</div><div id="story"></div></section>
-<section class="card side"><h3>WHERE IT'S HAPPENING · INDICATORS</h3><div id="indicators"><div class="empty">No active indicators.</div></div></section>
-<section class="card side"><h3>HOST SECURITY CONTROLS</h3><div id="controls"><div class="statusrow"><span>Firewall</span><span class="muted">—</span></div><div class="statusrow"><span>Wi-Fi</span><span class="muted">—</span></div><div class="statusrow"><span>SSH</span><span class="muted">—</span></div></div></section>
-<section class="card wide"><h3>LISTENING ENDPOINTS</h3><table><thead><tr><th>LOCAL ENDPOINT</th><th>PROCESS / PROTOCOL</th></tr></thead><tbody id="ports"><tr><td colspan="2" class="empty">No telemetry yet.</td></tr></tbody></table></section>
-<section class="card side"><h3>SECURITY ACTIONS</h3><div class="actions"><button onclick="scan()">RUN SECURITY SCAN</button><button onclick="refresh()">REFRESH NOW</button></div><div id="scan" class="mini">Scans are explicit and local.</div></section>
-<section class="card full"><h3>LIVE SECURITY EVENT STREAM</h3><div id="events" class="empty">Waiting for telemetry…</div></section>
-</div><div class="footer">SYSWATCH · local-first endpoint security · <span class="badge">telemetry stays on the host by default</span></div></main>
+    <div class="row r-hero" id="overview">
+      <div class="card hero">
+        <h3 style="color:#fff">Your posture</h3>
+        <p class="cap">A live grade from observed threat signals on this host.</p>
+        <div class="posture">
+          <div class="ring">
+            <svg width="132" height="132" viewBox="0 0 132 132">
+              <circle cx="66" cy="66" r="58" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/>
+              <circle id="ring-fg" cx="66" cy="66" r="58" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="364" stroke-dashoffset="364"/>
+            </svg>
+            <div class="ctr"><div class="grade" id="grade">A</div><div class="pscore" id="pscore">posture 100</div></div>
+          </div>
+          <div class="ptxt">
+            <h2 id="verdict">Looking healthy</h2>
+            <p id="verdict-sub">No attack chains detected. SYSWATCH keeps watching processes, network and files.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>At a glance</h3>
+        <p class="cap">What SYSWATCH is seeing right now.</p>
+        <div class="tiles">
+          <div class="tile"><div class="n" id="t-threats" style="color:var(--dang)">0</div><div class="l">Active threats</div></div>
+          <div class="tile"><div class="n" id="t-conns" style="color:var(--accent2)">0</div><div class="l">Live connections</div></div>
+          <div class="tile"><div class="n" id="t-anom" style="color:var(--cy)">—</div><div class="l">Anomaly level</div></div>
+        </div>
+        <div style="margin-top:16px">
+          <div class="meter"><span class="l">CPU</span><span class="bar" id="cpu-b"><i></i></span><span class="v" id="cpu">—</span></div>
+          <div class="meter"><span class="l">Memory</span><span class="bar" id="mem-b"><i></i></span><span class="v" id="mem">—</span></div>
+          <div class="meter"><span class="l">Disk</span><span class="bar" id="disk-b"><i></i></span><span class="v" id="disk">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row r-2">
+      <div class="card" id="attacks">
+        <h3>Active attacks</h3>
+        <p class="cap">What happened, from which IP, and where it resolves.</p>
+        <div class="feed" id="atk-feed"><div class="empty">Loading</div></div>
+      </div>
+      <div class="card">
+        <h3>Next best actions</h3>
+        <p class="cap">Honest, specific steps based on live state.</p>
+        <div id="actions"></div>
+      </div>
+    </div>
+
+    <div class="row r-2">
+      <div class="card" id="origins">
+        <h3>Origins</h3>
+        <p class="cap">Located endpoints. Resolved only from a local database, never an outside service.</p>
+        <div class="geo"><svg id="map" viewBox="0 0 720 280" preserveAspectRatio="none"></svg><div class="ov" id="map-ov">No located endpoints yet.</div></div>
+        <div class="cap" id="geo-note" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="net">
+        <h3>Network connections</h3>
+        <p class="cap">Observed peers and their network scope.</p>
+        <div style="max-height:280px;overflow:auto">
+          <table id="conns"><thead><tr><th>Peer IP</th><th>Port</th><th>Proto</th><th>Scope</th><th>Where</th></tr></thead><tbody><tr><td colspan="5" class="cap">Loading</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="row r-2">
+      <div class="card">
+        <h3>Threat types</h3>
+        <p class="cap">Observed signals grouped by type.</p>
+        <div id="ttypes"><div class="empty">No threats observed.</div></div>
+      </div>
+      <div class="card">
+        <h3>Top countries</h3>
+        <p class="cap">Where located endpoints resolve.</p>
+        <div id="countries"><div class="empty">No located endpoints.</div></div>
+      </div>
+    </div>
+
+    <div class="row r-2">
+      <div class="card" id="system">
+        <h3>System</h3>
+        <p class="cap">Host facts and posture inputs.</p>
+        <div id="sys"></div>
+        <div class="scanout" id="scanout"></div>
+      </div>
+      <div class="card">
+        <h3>Signal feed</h3>
+        <p class="cap">Recent normalized security signals.</p>
+        <div class="feed" id="events"><div class="empty">Loading</div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
 <script>
-function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('syswatch_theme',t)}catch(e){}var m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#05080d';}
-(function(){var t='cyber';try{t=localStorage.getItem('syswatch_theme')||'cyber'}catch(e){}var s=document.getElementById('themesel');if(s)s.value=t;setTheme(t);})();
+var IPRE=/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function pct(v){v=Number(v);return Number.isFinite(v)?Math.max(0,Math.min(100,v)):0}
+function privIP(x){return /^(10\.|127\.|192\.168\.|0\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x)}
+async function api(u,o){o=o||{};var h=Object.assign({},o.headers||{});var t=null;try{t=sessionStorage.getItem('syswatch_token')}catch(e){}
+  if(t)h.Authorization='Bearer '+t;
+  var r=await fetch(u,Object.assign({cache:'no-store'},o,{headers:h}));
+  if(r.status===401){var n=window.prompt('SYSWATCH API token');if(n){try{sessionStorage.setItem('syswatch_token',n.trim())}catch(e){}h.Authorization='Bearer '+n.trim();r=await fetch(u,Object.assign({cache:'no-store'},o,{headers:h}))}}
+  return r}
+function j(u){return api(u).then(function(r){return r.json()}).catch(function(){return null})}
+var GEO={};
+function ipsFrom(t){var m=String(t||'').match(IPRE);return m?m.filter(function(x){return !privIP(x)}):[]}
+
+function gradeFrom(threat){var posture=100-pct(threat);
+  var g=posture>=90?'A':posture>=78?'B':posture>=62?'C':posture>=45?'D':'F';
+  return {grade:g,posture:Math.round(posture)}}
+
+function renderOverview(agent,anom){
+  var threat=(agent&&typeof agent.score==='number')?agent.score:0;
+  var gp=gradeFrom(threat);
+  $('grade').textContent=gp.grade;$('pscore').textContent='posture '+gp.posture;
+  var off=364-(364*gp.posture/100);$('ring-fg').setAttribute('stroke-dashoffset',off.toFixed(1));
+  var lv=(agent&&agent.level)||'UNKNOWN';
+  var healthy=lv==='NONE'||lv==='LOW'||lv==='UNKNOWN';
+  $('verdict').textContent=healthy?'Looking healthy':(lv==='ELEVATED'?'Worth a look':'Needs attention now');
+  $('verdict-sub').textContent=healthy?'No attack chains detected. SYSWATCH keeps watching processes, network and files.':'Attack signals correlated on this host. Review the active attacks and connections.';
+  var chains=(agent&&agent.chains)||[];
+  $('t-threats').textContent=chains.length;
+  var al=anom&&anom.status==='OK'?(anom.level||'NORMAL'):'learning';
+  $('t-anom').textContent=al.toLowerCase();
+}
+function renderAttacks(agent){
+  var box=$('atk-feed');var chains=(agent&&agent.chains)||[];
+  if(!chains.length){box.innerHTML='<div class="empty">No active attack chains. Monitoring.</div>';return}
+  box.innerHTML=chains.map(function(c){
+    var ips=[];(c.signals||[]).forEach(function(s){ipsFrom(s.detail).forEach(function(ip){if(ips.indexOf(ip)<0)ips.push(ip)})});
+    var ipHtml=ips.length?ips.map(function(ip){var g=GEO[ip];return '<span class="ip">'+esc(ip)+'</span>'+(g?' <span class="loc">'+esc(g.country||'')+(g.city?', '+esc(g.city):'')+'</span>':' <span class="cap">location not resolved</span>')}).join(', '):'<span class="cap">host side signal, no external IP</span>';
+    var conf=Math.round((c.confidence||0)*100);
+    return '<div class="atk"><div class="r1"><span class="nm">'+esc(c.name||'Attack')+'</span><span class="tag">'+esc(c.stage||'')+'</span><span class="cap">'+conf+'% confidence</span></div>'+
+      '<div class="bar hot"><i style="width:'+conf+'%"></i></div>'+
+      '<div class="src">Source: '+ipHtml+'</div></div>'}).join('')
+}
+function renderEvents(agent){
+  var box=$('events');var ev=((agent&&agent.events)||[]).slice().reverse();
+  if(!ev.length){box.innerHTML='<div class="empty">No signals recorded yet.</div>';return}
+  box.innerHTML=ev.slice(0,40).map(function(e){
+    var t=new Date((e.ts||0)*1000).toLocaleTimeString();
+    var col=e.severity==='CRITICAL'?'var(--dang)':e.severity==='HIGH'?'var(--warn)':'var(--mut)';
+    return '<div class="atk" style="border-left-color:'+col+'"><div class="r1"><span class="nm">'+esc(e.type)+'</span><span class="tag">'+esc(e.severity||'')+'</span><span class="cap">'+t+(e.port?', port '+e.port:'')+'</span></div><div class="src">'+esc(e.detail||'')+'</div></div>'}).join('')
+}
+function renderConns(net){
+  GEO={};var conns=(net&&net.connections)||[];
+  $('t-conns').textContent=conns.length;
+  var tb=$('conns').querySelector('tbody');
+  if(!conns.length){tb.innerHTML='<tr><td colspan="5" class="empty" style="border:0">No active network connections observed.</td></tr>'}
+  else{tb.innerHTML=conns.slice(0,60).map(function(c){
+    var p=c.peer||{};var g=c.geo;if(g&&p.address)GEO[p.address]=g;
+    var scope=c.peer_classification||'';
+    var where=g?(esc(g.country||'')+(g.city?', '+esc(g.city):'')):(scope==='PUBLIC_UNASSESSED'?'<span class="cap">public, not resolved</span>':'<span class="cap">local</span>');
+    return '<tr><td class="ip">'+esc(p.address||'')+'</td><td>'+esc(p.port||'')+'</td><td>'+esc(c.transport||'')+'</td><td class="sc-'+esc(scope)+'">'+esc(scope.replace(/_/g,' '))+'</td><td>'+where+'</td></tr>'}).join('')}
+  var gs=net&&net.geo_status;
+  $('geo-note').textContent=gs&&gs.available?('Local database active with '+gs.entries+' ranges. Resolved on device, no outside calls.'):'No local location database installed, so origins stay unmapped. SYSWATCH never calls an outside geo service.';
+  drawMap();
+}
+function drawMap(){
+  var pts=Object.keys(GEO).map(function(k){return GEO[k]});var ov=$('map-ov'),svg=$('map');
+  if(!pts.length){ov.style.display='grid';svg.innerHTML='';return}
+  ov.style.display='none';
+  svg.innerHTML=pts.map(function(g){var x=((Number(g.lon)+180)/360)*720,y=((90-Number(g.lat))/180)*280;
+    if(!Number.isFinite(x)||!Number.isFinite(y))return '';
+    return '<circle class="pt" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4"><animate attributeName="r" values="4;9;4" dur="2s" repeatCount="indefinite"/></circle><text x="'+(x+8).toFixed(1)+'" y="'+(y+3).toFixed(1)+'" fill="var(--mut)" font-size="9">'+esc(g.country||'')+'</text>'}).join('')
+}
+function renderMetrics(m){
+  if(!m)return;
+  function set(id,v,hot){var b=$(id+'-b');$(id).textContent=pct(v).toFixed(0)+'%';b.querySelector('i').style.width=pct(v)+'%';b.className='bar'+(pct(v)>=hot?' hot':'')}
+  set('cpu',m.cpu,85);set('mem',m.memory,88);set('disk',m.disk,90);
+  $('host').textContent=(m.hostname||'host');
+  var fw=m.firewall||{};
+  $('sys').innerHTML=[['Host',m.hostname],['Platform',m.platform],['Kernel',m.kernel],['Firewall',(fw.backend||'')+' '+(fw.status||'')],['Open ports',m.ports],['Processes',m.processes]]
+    .map(function(r){return '<div class="kv"><span>'+esc(r[0])+'</span><span>'+esc(r[1]!=null?r[1]:'')+'</span></div>'}).join('')
+}
+function renderActions(agent,integ,lic,net,anom){
+  var out=[];
+  var chains=(agent&&agent.chains)||[];
+  if(chains.length)out.push(['var(--dang)','Review active attacks','An attack chain is correlated on this host. Open the active attacks panel and the connections table.']);
+  if(integ&&(integ.status==='tampered'||integ.status==='error'))out.push(['var(--dang)','Integrity check failed','A shipped file changed. Reinstall from a verified release before trusting the scan.']);
+  var gs=net&&net.geo_status;
+  if(!(gs&&gs.available))out.push(['var(--warn)','Enable origin mapping','Add a local GeoIP database to see where public endpoints resolve. No outside service is contacted.']);
+  if(anom&&anom.status==='INSUFFICIENT_EVIDENCE')out.push(['var(--accent2)','Let the model learn','The anomaly model needs more history. Keep SYSWATCH running to build this host baseline.']);
+  if(lic&&!lic.valid)out.push(['var(--accent2)','You are on the free edition','Everything here is free forever. Start a seven day trial of the paid features any time.']);
+  if(!out.length)out.push(['var(--ok)','All clear','No action needed right now. SYSWATCH keeps monitoring in the background.']);
+  $('actions').innerHTML=out.map(function(a){return '<div class="act"><span class="mk" style="background:'+a[0]+'"></span><div><div class="t">'+esc(a[1])+'</div><div class="d">'+esc(a[2])+'</div></div></div>'}).join('')
+}
+var PAL=['var(--accent)','var(--cy)','var(--warn)','var(--dang)','var(--ok)','var(--accent2)'];
+function renderThreatTypes(agent){
+  var box=$('ttypes');var ev=(agent&&agent.events)||[];
+  if(!ev.length){box.innerHTML='<div class="empty">No threats observed.</div>';return}
+  var counts={};ev.forEach(function(e){counts[e.type]=(counts[e.type]||0)+1});
+  var rows=Object.keys(counts).map(function(k){return[k,counts[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,6);
+  var total=rows.reduce(function(s,r){return s+r[1]},0);
+  box.innerHTML=rows.map(function(r,i){var p=Math.round(r[1]*100/total);
+    return '<div style="margin:9px 0"><div class="src" style="display:flex;justify-content:space-between;margin:0 0 5px"><span><span class="mk" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+PAL[i%PAL.length]+';margin-right:7px"></span>'+esc(r[0])+'</span><span>'+r[1]+' ('+p+'%)</span></div><div class="bar"><i style="width:'+p+'%;background:'+PAL[i%PAL.length]+'"></i></div></div>'}).join('')
+}
+function renderTopCountries(){
+  var box=$('countries');var by={};Object.keys(GEO).forEach(function(ip){var c=GEO[ip].country||'Unknown';by[c]=(by[c]||0)+1});
+  var rows=Object.keys(by).map(function(k){return[k,by[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,6);
+  if(!rows.length){box.innerHTML='<div class="empty">No located endpoints. Add a local database to map origins.</div>';return}
+  var total=rows.reduce(function(s,r){return s+r[1]},0);
+  box.innerHTML=rows.map(function(r,i){var p=Math.round(r[1]*100/total);
+    return '<div class="act" style="align-items:center"><span class="mk" style="background:'+PAL[i%PAL.length]+'"></span><div style="flex:1"><div class="t">'+esc(r[0])+' <span class="cap">('+r[1]+')</span></div><div class="bar" style="margin-top:6px"><i style="width:'+p+'%;background:'+PAL[i%PAL.length]+'"></i></div></div><div style="font-weight:700">'+p+'%</div></div>'}).join('')
+}
+function renderBadges(integ,lic){if(lic)$('edition').textContent=(lic.edition||'free').replace(/^\w/,function(c){return c.toUpperCase()})+(lic.valid?'':' edition')}
+async function refresh(){
+  var r=await Promise.all([j('/api/agent'),j('/api/network-intelligence'),j('/api/metrics'),j('/api/anomaly'),j('/api/integrity'),j('/api/license')]);
+  var agent=r[0],net=r[1],m=r[2],anom=r[3],integ=r[4],lic=r[5];
+  renderConns(net);renderOverview(agent,anom);renderAttacks(agent);renderEvents(agent);
+  renderThreatTypes(agent);renderTopCountries();
+  renderMetrics(m);renderActions(agent,integ,lic,net,anom);renderBadges(integ,lic);
+  $('live').style.background=agent?'var(--ok)':'var(--dang)';$('live').style.boxShadow='0 0 10px '+(agent?'var(--ok)':'var(--dang)')
+}
+// theme
+$('theme').addEventListener('click',function(){
+  var cur=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
+  document.documentElement.setAttribute('data-theme',cur);
+  this.textContent=cur==='light'?'☀':'☾';
+  try{localStorage.setItem('syswatch_theme',cur)}catch(e){}
+});
+$('theme').textContent=document.documentElement.getAttribute('data-theme')==='light'?'☀':'☾';
+// nav scroll
+document.querySelectorAll('.nav').forEach(function(n){n.addEventListener('click',function(){
+  document.querySelectorAll('.nav').forEach(function(x){x.classList.remove('on')});n.classList.add('on');
+  var el=$(n.getAttribute('data-go'));if(el)el.scrollIntoView({behavior:'smooth',block:'start'})})});
+// scan
+$('scan').addEventListener('click',async function(){$('scanout').textContent='Running local scan';
+  try{var x=await api('/api/scan',{method:'POST'}).then(function(z){return z.json()});$('scanout').textContent=x.ok?'Scan completed.':'Scan: '+(x.error||('exit '+x.exit_code))}catch(e){$('scanout').textContent='Scan failed.'}refresh()});
+// install as app
+var deferred=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('install').style.display='block'});
+$('install').addEventListener('click',async function(){if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('install').style.display='none'}});
+refresh();setInterval(refresh,5000);
 </script>
-<script>
-const $=id=>document.getElementById(id);const history={cpu:[],mem:[],disk:[],load:[]};
-function pct(id,bar,v){$(id).textContent=v+'%';$(bar).style.width=Math.max(0,Math.min(100,v))+'%'}
-function push(a,k,v){a[k].push(v);if(a[k].length>60)a[k].shift()}
-function svg(id,values,max=100){const el=$(id);if(!values.length){el.innerHTML='';return}const w=800,h=150,p=6;let pts=values.map((v,i)=>`${p+i*(w-2*p)/Math.max(1,values.length-1)},${h-p-(Math.max(0,Math.min(max,v))/max)*(h-2*p)}`).join(' ');let lines=[25,50,75].map(x=>`<line class="gridline" x1="0" x2="800" y1="${h-x*(h/100)}" y2="${h-x*(h/100)}"/>`).join('');el.innerHTML=lines+`<polyline points="${pts}"/>`}
-function status(label,value,kind){return `<div class="statusrow"><span>${escapeText(label)}</span><span class="${escapeText(kind||'muted')}">${escapeText(value)}</span></div>`}
-function uptime(s){let d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return `${d}d ${h}h ${m}m`}
-function posture(m,a){let n=0,total=0;function add(ok){total++;if(ok)n++}add(m.firewall.status==='ACTIVE'||m.firewall.status==='CONFIGURED');if(m.wifi.available)add(m.wifi.status==='GOOD');add(m.ssh.status!=='REVIEW');add((a.chains||[]).length===0);return total?Math.round(n/total*100):0}
-function escapeText(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}
-async function api(u,o={}){const h=Object.assign({},o.headers||{});let t=null;try{t=sessionStorage.getItem('syswatch_token')}catch(e){}if(t)h.Authorization='Bearer '+t;let r=await fetch(u,Object.assign({cache:'no-store'},o,{headers:h}));if(r.status===401){const n=window.prompt('SYSWATCH API token (from SYSWATCH_API_TOKEN_FILE):');if(n){try{sessionStorage.setItem('syswatch_token',n.trim())}catch(e){}h.Authorization='Bearer '+n.trim();r=await fetch(u,Object.assign({cache:'no-store'},o,{headers:h}))}}return r}
-async function prediction(){try{const p=await api('/api/prediction').then(r=>r.json());$('prediction-status').textContent=p.status||'UNAVAILABLE';$('prediction-status').className='value '+(p.status==='READY'?'ok':p.status==='INSUFFICIENT_HISTORY'?'warning':'danger');$('prediction-meta').textContent=`${p.samples??0} samples · ${p.horizon_steps??0} step horizon · actions ${p.actions_taken?'ENABLED':'NONE'} · verdict ${p.security_verdict||'NONE'}`;const rows=Object.entries(p.forecasts||{}).map(([name,v])=>`<div class="statusrow"><span>${escapeText(name)}</span><span>${Number.isFinite(v.forecast)?v.forecast.toFixed(2):'—'} <span class="muted">slope ${Number.isFinite(v.slope)?v.slope.toFixed(4):'—'}</span></span></div>`).join('');$('prediction').innerHTML=rows||'<div class="empty">No forecast available yet.</div>'}catch(e){$('prediction-status').textContent='UNAVAILABLE';$('prediction-status').className='value danger';$('prediction-meta').textContent='Prediction API unavailable';$('prediction').innerHTML='<div class="empty">No prediction telemetry.</div>'}}
-const IND={new_port:['Local port','◉'],port_scan:['Port scan','◉'],outbound_c2:['Remote host · C2','⇄'],beacon:['Remote host','⇄'],data_exfil:['Data egress','⇄'],reverse_shell:['Process · shell','⌘'],process_anomaly:['Process','⌘'],suspicious_parent:['Process','⌘'],file_write_tmp:['File','▤'],file_write:['File','▤'],persistence:['Persistence','▤'],privilege_escalation:['Privilege','▲'],token_manipulation:['Privilege','▲']};
-const ACT={'Local port':'Review the owning process; close the port in your firewall if unexpected.','Port scan':'Identify the scanning source and block it at your firewall.','Remote host · C2':'Block this destination at your firewall/router and inspect the local process.','Remote host':'Block this destination and inspect the local process.','Data egress':'Cut network for this host and preserve evidence.','Process · shell':'Inspect the process tree; end it yourself if unrecognized.','Process':'Inspect this process; end it yourself if unrecognized.','File':'Inspect or quarantine this file path; it may be an implant.','Persistence':'Check autostart entries/services and remove this one.','Privilege':'Review recent admin/token changes and sign-ins.'};
-function sevClass(s){s=(s||'').toUpperCase();return s==='CRITICAL'?'cri':s==='HIGH'?'hig':s==='MEDIUM'?'med':'low'}
-function renderIncident(a){const level=(a.level||'LOW').toUpperCase();const evs=(a.events||[]).filter(e=>['CRITICAL','HIGH','MEDIUM'].includes((e.severity||'').toUpperCase()));const bar=$('alertbar');
-if((level==='HIGH'||level==='CRITICAL')&&(a.chains||[]).length){const c=a.chains[0];const top=evs[evs.length-1]||{};const info=IND[top.type]||[top.type||'Signal','•'];bar.className='alertbar'+(level==='CRITICAL'?' crit':'');bar.hidden=false;bar.innerHTML=`<span class="sev">⚠ ${escapeText(level)}</span><div class="msg"><b>Active incident — ${escapeText(c.name)}</b> · ${escapeText(c.tactic||'behavioral chain')}<div class="act">Where: ${escapeText(info[0])} — ${escapeText(top.detail||'—')} · Act: ${escapeText(ACT[info[0]]||'Investigate the indicators and act.')}</div></div>`;}else{bar.hidden=true;bar.innerHTML='';}
-const steps=evs.slice(-8).map(e=>`<div class="step ${sevClass(e.severity)}"><div class="t">${new Date(e.ts*1000).toLocaleTimeString()} · ${escapeText((e.severity||'').toUpperCase())}</div><div class="d"><b>${escapeText(e.type)}</b> — ${escapeText(e.detail||'')}</div></div>`).join('');
-$('story').innerHTML=steps?`<div class="story">${steps}</div>`:'';
-const seen={},order=[];for(let i=evs.length-1;i>=0;i--){const e=evs[i];const info=IND[e.type]||[e.type||'Signal','•'];const k=info[0];if(seen[k])continue;seen[k]={icon:info[1],val:e.detail||'—'};order.push(k);}
-$('indicators').innerHTML=order.slice(0,6).map(k=>`<div class="ind"><div class="ic">${seen[k].icon}</div><div><div class="k">${escapeText(k)}</div><div class="v">${escapeText(seen[k].val)}</div><div class="a">${escapeText(ACT[k]||'Investigate this indicator.')}</div></div></div>`).join('')||'<div class="empty">No active indicators — host looks clean.</div>';}
-async function refresh(){try{const m=await api('/api/metrics').then(r=>r.json());const a=await api('/api/agent').then(r=>r.json());
-$('hostname').textContent=m.hostname||'unknown';$('platform').textContent=m.platform||'unknown';$('uptime').textContent=uptime(m.uptime_seconds||0);$('load').textContent=(m.load?.['1m']??0)+' / '+(m.load?.['5m']??0);$('ifaces').textContent=(m.interfaces||[]).length;$('portcount').textContent=(m.ports||[]).length;
-pct('cpu','cpub',m.cpu);pct('mem','memb',m.memory);pct('disk','diskb',m.disk);$('diskfree').textContent=(m.disk_free_gb??0)+' GB free';push(history,'cpu',m.cpu);push(history,'mem',m.memory);push(history,'disk',m.disk);push(history,'load',m.load?.['1m']??0);svg('cpuchart',history.cpu);svg('memchart',history.mem);svg('diskchart',history.disk);svg('loadchart',history.load,Math.max(2,...history.load,1));
-const p=posture(m,a);$('posture').textContent=p+' / 100';$('posture').className='score '+(p>=80?'good':p>=60?'warn':'bad');$('risk').textContent=a.level||'UNKNOWN';$('risk').className='value '+((a.level||'').toLowerCase()==='critical'||(a.level||'').toLowerCase()==='high'?'danger':(a.level||'').toLowerCase()==='medium'?'warning':'ok');$('score').textContent='score '+(a.score??0)+' · confidence '+Math.round((a.confidence||0)*100)+'%';
-$('health').innerHTML=status('Firewall',m.firewall.status,m.firewall.status==='ACTIVE'||m.firewall.status==='CONFIGURED'?'ok':'warning')+status('Wi-Fi',m.wifi.available?m.wifi.status:'NOT PRESENT',m.wifi.status==='GOOD'?'ok':m.wifi.status==='OPEN'?'danger':'warning')+status('SSH',m.ssh.status,m.ssh.status==='OK'?'ok':'warning');
-$('controls').innerHTML=status('Firewall',m.firewall.backend+' · '+m.firewall.status,m.firewall.status==='ACTIVE'||m.firewall.status==='CONFIGURED'?'ok':'warning')+status('Wi-Fi',m.wifi.available?(m.wifi.security||'UNKNOWN'):'not present',m.wifi.status==='GOOD'?'ok':m.wifi.status==='OPEN'?'danger':'warning')+status('SSH',m.ssh.available?m.ssh.status:'not present',m.ssh.status==='OK'?'ok':'warning');
-$('network').innerHTML=(m.interfaces||[]).map(x=>`<div class="netitem"><b>${escapeText(x.name)}</b><span class="${x.state==='up'?'ok':'muted'}">● ${escapeText(x.state)}</span><div class="mini">${x.wireless?'wireless':'wired'} · RX ${Math.round(x.rx_bytes/1024**2)} MB · TX ${Math.round(x.tx_bytes/1024**2)} MB</div></div>`).join('')||'<div class="empty">No interfaces detected.</div>';
-if(m.wifi.available)$('network').insertAdjacentHTML('afterbegin',`<div class="netitem"><b>Wi-Fi · ${escapeText(m.wifi.ssid)}</b><span class="${m.wifi.status==='GOOD'?'ok':m.wifi.status==='OPEN'?'danger':'warning'}">${escapeText(m.wifi.security)} · ${escapeText(m.wifi.signal||'—')}</span></div>`);
-$('ports').innerHTML=(m.ports||[]).map(x=>{let q=x.trim().split(/\s+/);return `<tr><td>${escapeText(q[4]||x)}</td><td>${escapeText(q.slice(5).join(' ')||'—')}</td></tr>`}).join('')||'<tr><td colspan="2" class="empty">No listening endpoints detected.</td></tr>';
-$('chains').innerHTML=(a.chains||[]).map(c=>`<div class="chain"><b>${escapeText(c.name)}</b> · ${Math.round((c.confidence||0)*100)}%<div class="muted">${escapeText(c.stage||'')} · ${escapeText(c.tactic||'')}</div></div>`).join('')||'<div class="empty">No active causal chains.</div>';renderIncident(a);
-$('events').innerHTML=(a.events||[]).slice(-25).reverse().map(e=>`<div class="event"><span class="eventtime">${new Date(e.ts*1000).toLocaleTimeString()}</span><span class="${e.severity==='CRITICAL'||e.severity==='HIGH'?'danger':e.severity==='MEDIUM'?'warning':'ok'}">[${escapeText(e.severity)}]</span> ${escapeText(e.type)} — ${escapeText(e.detail||'')}</div>`).join('')||'<div class="empty">No security events recorded.</div>';$('clock').textContent=new Date().toLocaleTimeString();
-await prediction();
-}catch(e){$('events').textContent='Telemetry unavailable: '+e}}
-async function scan(){try{$('scan').textContent='Running local security scan…';let r=await api('/api/scan',{method:'POST'}).then(x=>x.json());$('scan').textContent=r.ok?'Scan completed successfully':'Scan failed: '+(r.error||r.exit_code||'unknown error');refresh()}catch(e){$('scan').textContent='Scan failed: '+e}}
-refresh();setInterval(refresh,3000)
-</script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script></body></html>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
+</body></html>
