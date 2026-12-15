@@ -26,12 +26,23 @@ def test_product_site_has_required_pages_and_bounded_claims():
     text = _text("index.html")
     required = (
         "SYSWATCH",
-        "Ubuntu 24.04",
         "local-first",
-        "Public release downloads will appear only after the versioned release gate passes.",
+        "nothing is sent anywhere",
+        "aren't code-signed yet",
     )
     for marker in required:
         assert marker in text
+
+    # Bounded claims: the public-facing pages must not overclaim. SYSWATCH is a
+    # host monitor, not a magic shield — these marketing lies must never appear.
+    forbidden = (
+        "unbreakable", "quantum-proof", "quantum proof", "100% protection",
+        "cannot be hacked", "pegasus-proof", "world's best", "undetectable",
+    )
+    for page in ("index.html", "download.html", "features.html"):
+        low = _text(page).lower()
+        for term in forbidden:
+            assert term not in low, f"{page}: forbidden overclaim {term!r}"
 
     security = _text("security.html")
     assert "Least privilege" in security
