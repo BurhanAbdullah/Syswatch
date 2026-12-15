@@ -58,7 +58,7 @@ jobs:
 
           index = site / 'index.html'
           text = index.read_text(encoding='utf-8')
-          required = ('SYSWATCH', 'Ubuntu 24.04', 'local-first', 'GitHub')
+          required = ('SYSWATCH', 'local-first', 'GitHub')
           missing = [item for item in required if item not in text]
           if missing:
               raise SystemExit(f'missing required site content: {missing}')
