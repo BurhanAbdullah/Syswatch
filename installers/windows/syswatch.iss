@@ -25,6 +25,8 @@ MinVersion=10.0.17763
 Compression=lzma2/max
 SolidCompression=yes
 SetupLogging=yes
+SetupIconFile=syswatch.ico
+UninstallDisplayIcon={app}\syswatch.ico
 UninstallDisplayName=SYSWATCH {#AppVersion}
 VersionInfoVersion={#AppVersion}.0
 VersionInfoProductVersion={#AppVersion}
@@ -34,6 +36,7 @@ LicenseFile=..\..\LICENSE
 [Files]
 Source: "..\..\dist\syswatch\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "service.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "syswatch.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut to the SYSWATCH dashboard"; Flags: unchecked
@@ -41,6 +44,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut to the SYSWATCH das
 [INI]
 ; An internet shortcut that opens the local dashboard in the default browser.
 Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://127.0.0.1:8080"
+Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "IconFile"; String: "{app}\syswatch.ico"
+Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "IconIndex"; String: "0"
 
 [Icons]
 Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; Comment: "Open the SYSWATCH security dashboard"
