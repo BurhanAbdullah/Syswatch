@@ -1,22 +1,52 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Download SYSWATCH for Windows and macOS."><title>SYSWATCH — Download</title><link rel="stylesheet" href="styles.css"></head><body><div class="wrap"><nav class="nav" aria-label="Primary navigation"><a class="brand" href="index.html"><img src="logo.svg" alt="SYSWATCH shield and heartbeat logo"><span><b>SYSTEM <span>WATCH</span></b><small>MONITOR · PROTECT · STAY AHEAD</small></span></a><div class="links"><a href="features.html">Features</a><a href="security.html">Security</a><a href="documentation.html">Documentation</a><a href="download.html" aria-current="page">Download</a><a href="editions.html">Editions</a><a href="about.html">About</a><a class="github" href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></div></nav>
-<section class="section">
-<div class="eyebrow">DOWNLOAD</div>
-<h1>Get SYSWATCH.</h1>
-<p class="lead">A local-first endpoint monitor with a live security dashboard, authenticated encryption, and post-quantum-ready key exchange. Pick your platform — the dashboard opens at <code>http://127.0.0.1:8080</code> after install.</p>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Download SYSWATCH for Windows and macOS. Preview builds, checksums and install steps on one page."><title>SYSWATCH · Download</title><link rel="stylesheet" href="styles.css"></head>
+<body class="fx"><div class="wrap">
+<nav class="nav" aria-label="Primary navigation"><a class="brand" href="index.html"><img src="logo.svg" alt="SYSWATCH shield and heartbeat logo"><span><b>SYSTEM <span>WATCH</span></b><small>MONITOR · PROTECT · STAY AHEAD</small></span></a><div class="links"><a href="features.html">Features</a><a href="security.html">Security</a><a href="documentation.html">Documentation</a><a href="download.html" aria-current="page">Download</a><a href="editions.html">Editions</a><a href="about.html">About</a><a class="github" href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></div></nav>
 
-<div class="platforms" id="dl-cards">
-  <div class="download-card"><div class="state">WINDOWS · x64</div><h2>Windows 10 / 11</h2><p class="muted">Installer that sets up the background service and a Start-Menu dashboard shortcut.</p><div class="actions" id="dl-win"><a class="btn" rel="noopener" href="https://github.com/BurhanAbdullah/Syswatch/releases/latest">Get the latest release</a></div></div>
-  <div class="download-card"><div class="state">macOS · Apple Silicon</div><h2>macOS 14+</h2><p class="muted">Signed-on-install package that runs as a dedicated <code>_syswatch</code> account via launchd.</p><div class="actions" id="dl-mac"><a class="btn" rel="noopener" href="https://github.com/BurhanAbdullah/Syswatch/releases/latest">Get the latest release</a></div></div>
-</div>
-
-<p class="note" id="dl-note">These are preview builds and are not code-signed yet, so Windows and macOS will warn that the publisher is unverified. Verify the SHA-256 checksum before installing. On Windows: right-click the installer → Properties → <b>Unblock</b>, then Run as administrator.</p>
-
-<div class="actions"><a class="btn" href="documentation.html">Install &amp; use guide</a><a class="btn" href="https://github.com/BurhanAbdullah/Syswatch/releases">All releases &amp; checksums</a></div>
-<p class="muted" style="margin-top:14px">Linux / advanced: build and run from source — see the <a href="documentation.html">documentation</a>.</p>
+<section class="section dl-hero">
+  <div class="eyebrow">DOWNLOAD</div>
+  <h1>Get <span class="grad">SYSWATCH</span></h1>
+  <p class="lead">A local-first monitor with a live dashboard. Pick your platform. The dashboard opens at <code>http://127.0.0.1:8080</code> after install.</p>
 </section>
+
+<section class="section">
+  <div class="dl-grid" id="dl-cards">
+    <article class="card dl-card">
+      <div class="dl-os">Windows · x64</div>
+      <h2>Windows 10 and 11</h2>
+      <p class="muted">Installs the background service and a Start Menu shortcut to the dashboard.</p>
+      <div class="actions" id="dl-win"><a class="btn primary" rel="noopener" href="https://github.com/BurhanAbdullah/Syswatch/releases/latest">Get the latest release</a></div>
+    </article>
+    <article class="card dl-card">
+      <div class="dl-os">macOS · Apple Silicon</div>
+      <h2>macOS 14 and later</h2>
+      <p class="muted">A package that runs as a dedicated <code>_syswatch</code> account under launchd.</p>
+      <div class="actions" id="dl-mac"><a class="btn primary" rel="noopener" href="https://github.com/BurhanAbdullah/Syswatch/releases/latest">Get the latest release</a></div>
+    </article>
+  </div>
+
+  <p class="note" id="dl-note">These are preview builds. They are not code-signed yet, so Windows and macOS will show an unverified publisher warning. Check the SHA-256 checksum before you install. On Windows, right-click the installer, open Properties, tick Unblock, then run it as administrator.</p>
+
+  <div class="actions dl-links">
+    <a class="btn" href="documentation.html">Install and use guide</a>
+    <a class="btn" href="https://github.com/BurhanAbdullah/Syswatch/releases">All releases and checksums</a>
+  </div>
+  <p class="muted dl-linux">Linux and advanced users: build and run from source. See the <a href="documentation.html">documentation</a>.</p>
+</section>
+
+<style>
+.dl-hero{padding-bottom:8px}
+.dl-hero h1{margin:14px 0 10px}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.dl-card{display:flex;flex-direction:column;gap:10px;padding:26px}
+.dl-card h2{margin:4px 0 0;font-size:24px}
+.dl-card .btn{align-self:flex-start;margin-top:auto}
+.dl-os{font:600 12px ui-monospace,Consolas,monospace;letter-spacing:2px;color:var(--sw-cy)}
+.dl-links{margin-top:22px}
+.dl-linux{margin-top:14px}
+</style>
 <script>
-// Fill the two platform buttons from the latest GitHub release. If anything
-// fails, the static "Get the latest release" links above remain.
+// Fill the two platform buttons from the newest published release. If the
+// request fails, the static "Get the latest release" links above stay in place.
 (function () {
   var API = 'https://api.github.com/repos/BurhanAbdullah/Syswatch/releases?per_page=5';
   fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
@@ -30,16 +60,15 @@
       function setBtn(id, asset, label) {
         if (!asset) { return; }
         var box = document.getElementById(id); box.innerHTML = '';
-        var a = document.createElement('a'); a.className = 'btn'; a.rel = 'noopener';
+        var a = document.createElement('a'); a.className = 'btn primary'; a.rel = 'noopener';
         a.href = asset.browser_download_url; a.textContent = label;
         box.appendChild(a);
       }
       setBtn('dl-win', win, 'Download for Windows');
       setBtn('dl-mac', mac, 'Download for macOS');
       if (rel.prerelease) {
-        var n = document.getElementById('dl-note');
-        n.textContent = 'Preview ' + (rel.tag_name || '') + ' — not code-signed yet, so your OS will warn that the publisher is unverified. '
-          + 'Verify the SHA-256 checksum before installing. On Windows: right-click the installer → Properties → Unblock, then Run as administrator.';
+        document.getElementById('dl-note').textContent = 'Preview ' + (rel.tag_name || '') + '. It is not code-signed yet, so your OS will show an unverified publisher warning. '
+          + 'Check the SHA-256 checksum before you install. On Windows, right-click the installer, open Properties, tick Unblock, then run it as administrator.';
       }
     })
     .catch(function () { /* keep the static fallback links */ });
