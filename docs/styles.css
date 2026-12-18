@@ -91,3 +91,44 @@ body.fx .hero{margin:0}
 body.fx .section,body.fx .stats,body.fx .band{max-width:var(--max);margin-left:auto;margin-right:auto;padding-left:28px;padding-right:28px}
 body.fx .band{margin-bottom:40px}
 @media(max-width:560px){body.fx .section,body.fx .stats,body.fx .band{padding-left:17px;padding-right:17px}}
+
+/* ---- Motion and polish pass (v3) ---------------------------------------- */
+body.fx .eyebrow{background:rgba(34,227,255,.08);border:1px solid rgba(34,227,255,.32);color:var(--sw-cy);box-shadow:0 0 22px rgba(34,227,255,.12)}
+body.fx .hero{position:relative;overflow:hidden;isolation:isolate;
+  --gx:70%;--gy:30%}
+body.fx .hero::before{content:"";position:absolute;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(520px 380px at var(--gx) var(--gy),rgba(34,227,255,.22),transparent 65%),
+  radial-gradient(460px 340px at calc(100% - var(--gx)) calc(100% - var(--gy)),rgba(124,92,255,.22),transparent 65%);
+  filter:blur(8px);transition:background-position .6s ease;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(-2%,-1%,0) rotate(0deg)}to{transform:translate3d(2%,2%,0) rotate(4deg)}}
+body.fx h1 .grad{background-size:200% 100%;animation:sheen 6s linear infinite}
+@keyframes sheen{from{background-position:0% 50%}to{background-position:200% 50%}}
+body.fx .btn.primary{position:relative;overflow:hidden}
+body.fx .btn.primary::after{content:"";position:absolute;top:0;left:-75%;width:50%;height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.8s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-75%}100%{left:130%}}
+/* Cards: spotlight that follows the pointer */
+body.fx .card{position:relative;overflow:hidden;--mx:50%;--my:50%}
+body.fx .card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s ease;
+  background:radial-gradient(260px circle at var(--mx) var(--my),rgba(34,227,255,.16),transparent 70%)}
+body.fx .card:hover::before{opacity:1}
+body.fx .card:hover{transform:translateY(-4px);border-color:rgba(34,227,255,.45);box-shadow:0 22px 50px -24px rgba(34,227,255,.35)}
+/* Stats: lit numbers */
+body.fx .stats div{transition:transform .25s ease,border-color .25s ease}
+body.fx .stats div:hover{transform:translateY(-3px);border-color:rgba(34,227,255,.45)}
+/* Scroll reveal */
+.motion-on .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.motion-on .reveal.in{opacity:1;transform:none}
+.motion-on .stats > div.reveal:nth-child(2){transition-delay:.08s}
+.motion-on .stats > div.reveal:nth-child(3){transition-delay:.16s}
+.motion-on .stats > div.reveal:nth-child(4){transition-delay:.24s}
+.motion-on .grid > .card.reveal:nth-child(2){transition-delay:.06s}
+.motion-on .grid > .card.reveal:nth-child(3){transition-delay:.12s}
+.motion-on .grid > .card.reveal:nth-child(4){transition-delay:.18s}
+.motion-on .grid > .card.reveal:nth-child(5){transition-delay:.24s}
+.motion-on .grid > .card.reveal:nth-child(6){transition-delay:.30s}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1!important;transform:none!important}
+}
+@media (min-width:821px){body.fx .nav{margin-left:-28px!important;margin-right:-28px!important;padding-left:0!important;padding-right:0!important}}
