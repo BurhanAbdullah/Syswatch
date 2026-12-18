@@ -167,7 +167,9 @@ def test_public_bundle_roundtrip_and_fingerprint_check(keys):
     import json
     bundle = pq.public_bundle(pk, signer.public_key())
     assert pq.load_public_bundle(json.dumps(bundle)) == (pk, signer.public_key())
-    bundle["kem"]["public_key"] = bundle["kem"]["public_key"][:-2] + "00"
+    # Always change the tail: keys are random, so a tail that already reads "00" would make this a no-op.
+    tail = bundle["kem"]["public_key"][-2:]
+    bundle["kem"]["public_key"] = bundle["kem"]["public_key"][:-2] + ("11" if tail == "00" else "00")
     with pytest.raises(FormatError):
         pq.load_public_bundle(json.dumps(bundle))
     with pytest.raises(FormatError):
