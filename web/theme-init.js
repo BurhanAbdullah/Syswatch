@@ -1,0 +1,1 @@
+// apply saved theme before paint (external so the CSP can forbid inline scripts)(function(){try{var t=localStorage.getItem('syswatch_theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}})();

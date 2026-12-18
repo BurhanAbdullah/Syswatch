@@ -223,7 +223,7 @@ def test_collector_rejects_malformed_and_oversized_input():
 # --- SW-2026-006: dashboard output encoding ----------------------------------
 
 def test_dashboard_escapes_all_html_metacharacters_and_status_values():
-    html = (ROOT / "web" / "index.html").read_text()
+    html = (ROOT / "web" / "app.js").read_text()
     assert "replaceAll('&','&amp;')" in html and "&quot;" in html and "&#39;" in html
     assert "${escapeText(value)}" in html and "${escapeText(label)}" in html
 

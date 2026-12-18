@@ -117,6 +117,6 @@ def test_token_create_command(tmp_path):
 
 
 def test_dashboard_sends_bearer_token_on_every_api_call():
-    html = (ROOT / "web" / "index.html").read_text()
+    html = (ROOT / "web" / "app.js").read_text()
     assert "async function api(" in html and "Authorization='Bearer '+t" in html
     assert "fetch('/api/" not in html

@@ -62,8 +62,9 @@ def test_manifest_declares_installable_icons():
 
 def test_index_registers_pwa():
     html = (ROOT / "web" / "index.html").read_text()
+    app = (ROOT / "web" / "app.js").read_text()
     assert 'rel="manifest"' in html
-    assert "serviceWorker.register('/sw.js')" in html
+    assert "serviceWorker.register('/sw.js')" in app
     assert 'name="theme-color"' in html and 'apple-touch-icon' in html
 
 

@@ -435,7 +435,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-        self.send_header('Content-Security-Policy', "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Content-Security-Policy', "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
 
     def trusted(self):
         return host_is_local(self.headers.get('Host')) and origin_is_local(self.headers.get('Origin'))
@@ -584,6 +586,8 @@ class Handler(BaseHTTPRequestHandler):
         # names are hardcoded here, so there is no path-traversal surface.
         static_assets = {
             '/sw.js': ('sw.js', 'text/javascript; charset=utf-8'),
+            '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+            '/theme-init.js': ('theme-init.js', 'text/javascript; charset=utf-8'),
             '/icon-192.png': ('icon-192.png', 'image/png'),
             '/icon-512.png': ('icon-512.png', 'image/png'),
             '/icon-maskable-512.png': ('icon-maskable-512.png', 'image/png'),
