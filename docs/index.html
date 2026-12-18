@@ -1,21 +1,45 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="SYSWATCH — a local-first security dashboard for your computer. Monitor your system, see threats, keep everything on-device and encrypted."><title>SYSWATCH — See what your computer is doing.</title><link rel="stylesheet" href="styles.css"></head><body><div class="wrap"><nav class="nav" aria-label="Primary navigation"><a class="brand" href="index.html"><img src="logo.svg" alt="SYSWATCH logo"><span><b>SYSTEM <span>WATCH</span></b><small>MONITOR · PROTECT · STAY AHEAD</small></span></a><div class="links"><a href="index.html" aria-current="page">Home</a><a href="features.html">Features</a><a href="documentation.html">How to use</a><a href="download.html">Download</a><a class="github" href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></div></nav></div><main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="SYSWATCH is a local-first security dashboard for your own computer. It watches your system, correlates signals into attack chains, and keeps everything on your device."><meta name="theme-color" content="#050813"><title>SYSWATCH — See what your computer is doing.</title><link rel="stylesheet" href="styles.css"></head><body class="fx"><div class="wrap"><nav class="nav" aria-label="Primary navigation"><a class="brand" href="index.html"><img src="logo.svg" alt="SYSWATCH logo"><span><b>SYSTEM <span>WATCH</span></b><small>MONITOR · PROTECT · STAY AHEAD</small></span></a><div class="links"><a href="index.html" aria-current="page">Home</a><a href="features.html">Features</a><a href="documentation.html">How to use</a><a href="download.html">Download</a><a class="github" href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></div></nav></div><main>
+
 <section class="hero"><div class="hero-grid">
 <div>
 <div class="eyebrow">LOCAL-FIRST SECURITY DASHBOARD</div>
-<h1>See what your computer is doing.</h1>
-<p class="lead">SYSWATCH is a lightweight security dashboard for your own PC. It watches your system in real time, shows threats in plain language, and keeps everything on your device — nothing is sent anywhere.</p>
-<div class="actions"><a class="btn primary" href="download.html">Download for Windows</a><a class="btn primary" href="download.html">Download for macOS</a><a class="btn" href="documentation.html">How to install</a></div>
-<p class="muted">Free · open source · no account needed. Preview builds aren't code-signed yet, so your OS will warn the publisher is unverified.</p>
+<h1>See what your computer is <span class="grad">doing right now.</span></h1>
+<p class="lead">SYSWATCH watches your own PC, links related signals into attack chains with their source IP, and shows the result in one live dashboard. Everything runs on your device. Nothing is uploaded.</p>
+<div class="actions"><a class="btn primary" href="download.html">Download SYSWATCH</a><a class="btn" href="documentation.html">How to install</a></div>
+<p class="muted">Free community edition · open source · no account · preview builds are not code-signed yet, so Windows and macOS will show an unverified-publisher warning.</p>
 </div>
-<div class="logo"><img src="logo.svg" alt="SYSWATCH shield and heartbeat logo"><div class="logo-title">SYSTEM <span>WATCH</span></div></div>
+</div>
+<div class="shot" aria-label="Screenshot of the SYSWATCH overview dashboard"><div class="chrome"><span></span><span></span><span></span><b>127.0.0.1:8080</b></div><img src="assets/dashboard-overview.png" alt="SYSWATCH overview: posture grade, live CPU, memory and disk, active attack chains, event timeline and next best actions" width="1440" height="900" loading="eager"></div>
+</section>
+
+<section class="stats" aria-label="At a glance">
+<div><b>0</b><span>cloud calls made by the dashboard</span></div>
+<div><b>14</b><span>ATT&amp;CK tactics in the map view</span></div>
+<div><b>10</b><span>dashboard views, one screen each</span></div>
+<div><b>127.0.0.1</b><span>the dashboard binds to this machine only</span></div>
+</section>
+
+<section class="section"><div class="eyebrow">WHAT YOU GET</div><h2>One console for your machine.</h2>
+<div class="grid">
+<article class="card"><h3>Live posture</h3><p>A grade from A to F, a score and a confidence value, all from signals this host actually produced. CPU, memory, disk and open ports update while you watch.</p></article>
+<article class="card"><h3>Attack chains</h3><p>Related signals are linked into chains with a stage, a confidence value and the source IP. Click a chain to see every signal behind it.</p></article>
+<article class="card"><h3>ATT&amp;CK map</h3><p>The tactics table lights up where a chain is active on your machine. Empty cells mean nothing was observed, not that a tactic is safe.</p></article>
+<article class="card"><h3>Alert triage</h3><p>Search and filter the signal feed, open any alert, and mark it acknowledged, investigating or closed. Triage notes stay in your browser.</p></article>
+<article class="card"><h3>Processes and network</h3><p>Process lineage with owners and states, and every peer connection with scope and filters. Processes whose executable was deleted from disk are flagged.</p></article>
+<article class="card"><h3>Export and command palette</h3><p>Download a full JSON snapshot or CSV for alerts, connections and processes. Press Ctrl or Cmd plus K to jump anywhere.</p></article>
 </div></section>
 
-<section class="section"><div class="eyebrow">WHAT IT DOES</div><h2>Three things, done well.</h2>
+<section class="section split"><div><div class="eyebrow">ATT&amp;CK MAP</div><h2>See which tactics are active.</h2><p class="lead2">Every chain is mapped to an ATT&amp;CK tactic. The map shows which tactics have correlated activity on this host right now.</p><a class="btn" href="features.html">See all features</a></div><div class="shot small"><img src="assets/dashboard-attack-map.png" alt="ATT&amp;CK tactics view with active tactics highlighted" width="1440" height="900" loading="lazy"></div></section>
+
+<section class="section split rev"><div><div class="eyebrow">PROCESSES</div><h2>Know what is running, and who started it.</h2><p class="lead2">Search by name, user or path. Click a process for its parent, owner, state and executable.</p><a class="btn" href="features.html">See all features</a></div><div class="shot small"><img src="assets/dashboard-processes.png" alt="Process list with search, parent process and owner" width="1440" height="900" loading="lazy"></div></section>
+
+<section class="section"><div class="eyebrow">HONEST LIMITS</div><h2>What SYSWATCH is not.</h2>
 <div class="grid">
-<article class="card"><h3>Monitor</h3><p>A live dashboard of your CPU, memory, disk, network, open ports and running processes — so you always know what your machine is doing.</p></article>
-<article class="card"><h3>Spot threats</h3><p>Normalized security signals are correlated into clear, plain-language context — unusual listeners, suspicious behavior chains, risky settings.</p></article>
-<article class="card"><h3>Stay private</h3><p>Everything runs locally. Telemetry stays on your device by default, and anything saved to disk can be encrypted with AES-256 and post-quantum-ready keys.</p></article>
-</div>
-<div class="band"><h2>Install → open the app → see your system.</h2><p>No cloud, no sign-up. The dashboard opens on your machine at <code>127.0.0.1:8080</code>.</p><a class="btn" href="download.html">Download SYSWATCH</a></div>
-</section></main>
-<footer><div class="wrap footer"><b>SYSTEM <span>WATCH</span></b><span>MONITOR · PROTECT · STAY AHEAD</span><span><a href="download.html">Download</a> · <a href="documentation.html">How to use</a> · <a href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></span></div></footer></body></html>
+<article class="card"><h3>Not a cloud EDR</h3><p>There is no cloud console, no threat-intelligence feed and no kernel sensor. It is a local monitor.</p></article>
+<article class="card"><h3>Not a guarantee</h3><p>It will not stop every attack, including new techniques that do not match its signals. Keep your system patched and use backups.</p></article>
+<article class="card"><h3>Not signed yet</h3><p>Preview installers are unsigned. Check the checksums on the release page before you run one.</p></article>
+</div></section>
+
+<section class="band"><h2>Install, open the app, see your system.</h2><p>No cloud, no sign-up. The dashboard opens on your machine at <code>127.0.0.1:8080</code>.</p><a class="btn primary" href="download.html">Download SYSWATCH</a></section>
+</main>
+<footer><div class="wrap footer"><b>SYSTEM <span>WATCH</span></b><span>MONITOR · PROTECT · STAY AHEAD</span><span><a href="features.html">Features</a> · <a href="download.html">Download</a> · <a href="documentation.html">How to use</a> · <a href="https://github.com/BurhanAbdullah/Syswatch">GitHub</a></span></div></footer></body></html>
