@@ -132,3 +132,12 @@ body.fx .stats div:hover{transform:translateY(-3px);border-color:rgba(34,227,255
   .reveal{opacity:1!important;transform:none!important}
 }
 @media (min-width:821px){body.fx .nav{margin-left:-28px!important;margin-right:-28px!important;padding-left:0!important;padding-right:0!important}}
+/* Light pages: the dark console styles above are scoped to the landing page. */
+body:not(.fx) .card{background:#fff;border:1px solid var(--line);box-shadow:none}
+body:not(.fx) .card:hover{border-color:#e2aaaa}
+body:not(.fx) .card h3{color:var(--ink)}
+body:not(.fx) .card p{color:var(--muted)}
+body:not(.fx) .eyebrow{color:var(--red);background:#fdecec;border:1px solid #f4cccc;box-shadow:none}
+body:not(.fx) .stats div{background:#fff;border:1px solid var(--line)}
+body:not(.fx) .stats b{color:var(--red);text-shadow:none}
+body:not(.fx) .shot{background:#fff;border-color:var(--line);box-shadow:0 20px 50px -30px rgba(0,0,0,.25)}
