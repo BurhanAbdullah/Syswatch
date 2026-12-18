@@ -9,5 +9,7 @@ PID=$!
 trap 'kill "$PID" 2>/dev/null || true' EXIT
 for i in {1..20}; do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null && break; sleep .2; done
 curl -fsS "http://127.0.0.1:$PORT/api/metrics" | grep -q '"cpu"'
-curl -fsS "http://127.0.0.1:$PORT/" | grep -q 'SYSWATCH'
+DASH="$(mktemp)"
+curl -fsS "http://127.0.0.1:$PORT/" -o "$DASH" && grep -q 'SYSWATCH' "$DASH"
+rm -f "$DASH"
 echo "SYSWATCH smoke test passed"
