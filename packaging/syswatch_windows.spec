@@ -45,6 +45,7 @@ exe = EXE(
     a.datas,
     [],
     name="syswatch",
+    icon=str(ROOT / "installers" / "windows" / "syswatch.ico"),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
