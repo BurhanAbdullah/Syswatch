@@ -152,7 +152,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
 .toast{position:fixed;bottom:22px;right:22px;background:var(--panel);border:1px solid rgba(34,227,255,.35);color:var(--ink);padding:11px 16px;border-radius:11px;font-size:13px;box-shadow:var(--glow);z-index:40;display:none;max-width:90vw}
 .toast.on{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head>
+.tree{font:12.5px/1.8 var(--mono);max-height:520px;overflow:auto}.tree .nd{white-space:nowrap}.tree .nd b{color:var(--cy);font-weight:600}.tree .nd span{color:var(--mut)}.pill.on{color:var(--cy)}</style></head>
 <body>
 <div class="app">
   <aside class="side">
@@ -180,6 +180,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
       <div class="spacer"></div>
       <span class="chip"><span class="dot" id="live"></span> <span id="hostname">Discovering host…</span></span>
       <span class="chip" id="edition">Free</span>
+      <select class="select" id="interval" aria-label="Refresh interval" title="Refresh interval"><option value="2000">2 s</option><option value="5000" selected>5 s</option><option value="15000">15 s</option></select>
+      <div class="ic" id="notify" title="Desktop alerts for new attack chains (off)" role="button" aria-pressed="false">🔕</div>
+      <div class="ic" id="help-open" title="Keyboard shortcuts (?)">?</div>
       <div class="ic" id="pause" title="Pause live updates">❚❚</div>
       <div class="ic" id="pal-open" title="Command palette (Ctrl+K)">⌘</div>
       <div class="ic" id="theme" title="Switch theme">☾</div>
@@ -217,7 +220,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
       </div>
       <div class="row r-2">
         <div class="card"><h3>Active attacks</h3><p class="cap">Correlated chains: what happened, from which IP, and where it resolves. Click a chain for detail.</p><div class="feed" id="chains"><div class="empty">Loading</div></div></div>
-        <div class="card"><h3>Event timeline</h3><p class="cap">Security events per minute over the last 30 minutes.</p><div id="timeline"><div class="empty">Loading</div></div></div>
+        <div class="card"><h3>Event timeline</h3><p class="cap">Security events per minute.</p><div class="toolbar"><button class="pill on" data-win="30">30 min</button><button class="pill" data-win="60">60 min</button><button class="pill" data-win="120">120 min</button></div><div id="timeline"><div class="empty">Loading</div></div></div>
       </div>
       <div class="row r-2">
         <div class="card"><h3>Next best actions</h3><p class="cap">Honest, specific steps based on live state.</p><div id="actions"></div><div class="scanout" id="scan">Scans are explicit and local.</div></div>
@@ -254,9 +257,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
         <h3>Process lineage</h3><p class="cap">Running processes with parent and owner. Click a row for detail.</p>
         <div class="toolbar">
           <input class="input" id="q-procs" placeholder="Filter by name, user, path or PID…" aria-label="Filter processes">
-          <span class="cap" id="proc-count"></span>
+          <span class="cap" id="proc-count"></span><button class="pill" id="tree-toggle" aria-pressed="false">Tree view</button>
         </div>
-        <div class="tablewrap"><table id="procs"><thead><tr><th>PID</th><th>Parent</th><th>Name</th><th>User</th><th>State</th><th>Executable</th></tr></thead><tbody></tbody></table></div>
+        <div id="proc-tree" class="tree" hidden></div><div class="tablewrap" id="proc-table-wrap"><table id="procs"><thead><tr><th>PID</th><th>Parent</th><th>Name</th><th>User</th><th>State</th><th>Executable</th></tr></thead><tbody></tbody></table></div>
       </div>
     </section>
 
@@ -323,6 +326,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
 </aside>
 <div class="pal" id="palette" role="dialog" aria-label="Command palette"><div class="palbox"><input class="input" id="pal-q" placeholder="Jump to a view or run an action…" aria-label="Command search"><div id="pal-list"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="pal" id="help" role="dialog" aria-label="Keyboard shortcuts"><div class="palbox"><div class="palitem"><span>Command palette</span><span class="tag">Ctrl / ⌘ + K</span></div><div class="palitem"><span>Close palette, drawer or this panel</span><span class="tag">Esc</span></div><div class="palitem"><span>Show this panel</span><span class="tag">?</span></div><div class="palitem"><span>Pause or resume live updates</span><span class="tag">Command palette</span></div></div></div>
 
 <script src="/app.js" defer></script>
 </body></html>
