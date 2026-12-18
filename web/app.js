@@ -20,7 +20,7 @@ function j(u){return api(u).then(function(r){return r.json()}).catch(function(){
 
 // ---- state ----
 var GEO={},STORE={alerts:[],procs:[],conns:[],chains:[],fb:null,integ:null,lic:null,crypto:null,pred:null,pe:null,base:null,anom:null,metrics:null,agent:null,net:null};
-var LAST=null,paused=false,interval=5000,timer=null;
+var LAST=null,paused=false,interval=5000,timer=null,timelineMin=30,seenChains={};
 
 // ---- helpers ----
 function gradeFrom(threat){var p=100-pct(threat);return{grade:p>=90?'A':p>=78?'B':p>=62?'C':p>=45?'D':'F',posture:Math.round(p)}}
@@ -58,6 +58,7 @@ function renderAgent(a){
   renderThreatTypes(a);
   renderTimeline(a);
   renderMatrix();
+  notifyNewChains(chains);
 }
 function renderAlerts(){
   var q=($('q-alerts').value||'').toLowerCase(),sev=$('sev-filter').value;
@@ -79,11 +80,11 @@ function renderThreatTypes(a){
     return '<div style="margin:9px 0"><div class="src" style="display:flex;justify-content:space-between;margin:0 0 5px"><span>'+escapeText(r[0])+'</span><span>'+r[1]+' ('+p+'%)</span></div><div class="bar"><i style="width:'+p+'%;background:'+PAL[i%PAL.length]+'"></i></div></div>'}).join('')
 }
 function renderTimeline(a){
-  var ev=(a&&a.events)||[];var now=Date.now()/1000;var b=new Array(30).fill(0);
-  ev.forEach(function(e){var age=Math.floor((now-(e.ts||0))/60);if(age>=0&&age<30)b[29-age]++});
+  var ev=(a&&a.events)||[];var now=Date.now()/1000;var n=timelineMin;var b=new Array(n).fill(0);
+  ev.forEach(function(e){var age=Math.floor((now-(e.ts||0))/60);if(age>=0&&age<n)b[n-1-age]++});
   var max=Math.max.apply(null,[1].concat(b));var total=b.reduce(function(s,x){return s+x},0);
-  if(!total){$('timeline').innerHTML='<div class="empty">No events in the last 30 minutes.</div>';return}
-  $('timeline').innerHTML='<div class="tl">'+b.map(function(v,i){return '<i class="'+(v?'':'z')+'" title="'+(30-i)+' min ago: '+v+'" style="height:'+(v?Math.max(4,Math.round(v*110/max)):2)+'px"></i>'}).join('')+'</div><div class="cap" style="display:flex;justify-content:space-between;margin-top:6px"><span>30 min ago</span><span>'+total+' events · now</span></div>';
+  if(!total){$('timeline').innerHTML='<div class="empty">No events in the last '+n+' minutes.</div>';return}
+  $('timeline').innerHTML='<div class="tl">'+b.map(function(v,i){return '<i class="'+(v?'':'z')+'" title="'+(n-i)+' min ago: '+v+'" style="height:'+(v?Math.max(4,Math.round(v*110/max)):2)+'px"></i>'}).join('')+'</div><div class="cap" style="display:flex;justify-content:space-between;margin-top:6px"><span>'+n+' min ago</span><span>'+total+' events · now</span></div>';
 }
 function renderMatrix(){
   var counts={};STORE.chains.forEach(function(c){var t=TACT[c.stage]||'Unmapped';counts[t]=(counts[t]||0)+1});
@@ -287,6 +288,59 @@ $('scan-btn').addEventListener('click',runScan);
 var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('install').style.display='block'});
 $('install').addEventListener('click',async function(){if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('install').style.display='none'}});
 
+// ---- process tree ----
+var treeOn=false;
+function renderTree(){
+  if(!treeOn){return}
+  var procs=STORE.procs.slice(0,800),byPid={},kids={},roots=[];
+  procs.forEach(function(p){byPid[p.pid]=p});
+  procs.forEach(function(p){var par=p.ppid;if(byPid[par]&&par!==p.pid){(kids[par]=kids[par]||[]).push(p)}else{roots.push(p)}});
+  var out=[],seen={},count=0;
+  function walk(p,depth){if(seen[p.pid]||count>=300)return;seen[p.pid]=1;count++;
+    var idx=STORE.procs.indexOf(p);
+    out.push('<div class="nd" data-open="proc" data-id="'+idx+'" style="padding-left:'+(depth*16)+'px;cursor:pointer"><b>'+escapeText(p.name||p.pid)+'</b> <span>pid '+escapeText(p.pid)+' · '+escapeText(p.user||'')+'</span></div>');
+    (kids[p.pid]||[]).forEach(function(c){walk(c,depth+1)});}
+  roots.forEach(function(r){walk(r,0)});
+  $('proc-tree').innerHTML=out.length?out.join(''):'<div class="empty">No process tree available.</div>';
+}
+// ---- desktop alerts for new attack chains (opt-in, browser permission) ----
+var notifyOn=false;
+function notifyNewChains(chains){
+  var now={};(chains||[]).forEach(function(c){var k=(c.name||'')+'|'+(c.stage||'');now[k]=1;
+    if(notifyOn&&!seenChains[k]&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
+      try{new Notification('SYSWATCH: '+(c.name||'attack chain'),{body:(c.stage||'')+' · '+Math.round((c.confidence||0)*100)+'% confidence'})}catch(e){}}});
+  seenChains=now;
+}
+$('notify').addEventListener('click',async function(){
+  if(typeof Notification==='undefined'){toast('Desktop alerts are not supported by this browser');return}
+  if(!notifyOn){var perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(perm!=='granted'){toast('Permission denied. Alerts stay off.');return}
+    notifyOn=true;
+  } else {notifyOn=false}
+  $('notify').textContent=notifyOn?'🔔':'🔕';$('notify').setAttribute('aria-pressed',String(notifyOn));
+  $('notify').title=notifyOn?'Desktop alerts for new attack chains (on)':'Desktop alerts for new attack chains (off)';
+  toast(notifyOn?'Desktop alerts on for new attack chains':'Desktop alerts off');
+});
+// ---- refresh interval, timeline window, tree toggle, help overlay ----
+$('interval').addEventListener('change',function(){interval=Number(this.value)||5000;if(!paused)refreshLoop()});
+document.querySelectorAll('[data-win]').forEach(function(b){b.addEventListener('click',function(){
+  timelineMin=Number(b.getAttribute('data-win'));
+  document.querySelectorAll('[data-win]').forEach(function(x){x.classList.toggle('on',x===b)});
+  renderTimeline(STORE.agent);
+})});
+$('tree-toggle').addEventListener('click',function(){treeOn=!treeOn;
+  $('proc-tree').hidden=!treeOn;$('proc-table-wrap').hidden=treeOn;
+  this.classList.toggle('on',treeOn);this.setAttribute('aria-pressed',String(treeOn));
+  if(treeOn)renderTree();
+});
+$('help-open').addEventListener('click',function(){$('help').classList.add('on')});
+$('help').addEventListener('click',function(e){if(e.target.id==='help')$('help').classList.remove('on')});
+document.addEventListener('keydown',function(e){
+  var typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+  if(e.key==='?'&&!typing&&!e.ctrlKey&&!e.metaKey){$('help').classList.toggle('on')}
+  if(e.key==='Escape'){$('help').classList.remove('on')}
+});
+
 // ---- refresh ----
 async function refresh(){
   try{
@@ -296,7 +350,7 @@ async function refresh(){
     STORE.net=net;STORE.integ=integ;STORE.lic=lic;STORE.procs=(r[6]&&r[6].processes)||[];STORE.fb=r[7];STORE.pred=r[8];STORE.pe=r[9];STORE.base=r[10];STORE.crypto=r[11];
     $('n-procs').textContent=STORE.procs.length;
     renderConns(net);renderAgent(a);renderMetrics(m);renderAnomaly(anom);renderActions(a,integ,lic,net,anom);renderBadges(integ,lic);
-    renderProcs();renderFiles();renderIntel();renderSys();
+    renderProcs();renderTree();renderFiles();renderIntel();renderSys();
     $('live').classList.toggle('off',paused);$('live').style.background=a?'':'var(--dang)';
     if(LAST&&LAST.kind!=='tactic')openDrawer(LAST.kind,LAST.id);
   }catch(e){$('live').style.background='var(--dang)'}
