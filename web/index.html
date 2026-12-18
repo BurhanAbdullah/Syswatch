@@ -103,6 +103,78 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .act .mk{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:0 0 auto}
 .act .t{font-weight:600}.act .d{color:var(--mut);font-size:12px}
 .scanout{color:var(--mut);font-size:12.5px;margin-top:10px}
+/* ---- futuristic layer ---- */
+:root{--bg:#050813;--side:rgba(8,12,26,.72);--panel:rgba(14,22,42,.66);--panel2:rgba(9,15,31,.72);
+  --ink:#e8f7ff;--mut:#7b8fb0;--line:rgba(80,200,255,.14);--accent:#3b82ff;--accent2:#7c5cff;--cy:#22e3ff;
+  --ok:#3dffb0;--warn:#ffc24d;--dang:#ff4d7d;--glow:0 0 28px rgba(34,227,255,.12)}
+[data-theme=light]{--glow:0 18px 40px rgba(40,70,130,.12)}
+body{background:radial-gradient(1100px 620px at 88% -12%,rgba(124,92,255,.20),transparent 60%),radial-gradient(900px 520px at -8% 112%,rgba(34,227,255,.14),transparent 60%),var(--bg);
+  font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.1px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(34,227,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(34,227,255,.055) 1px,transparent 1px);
+  background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at top,#000 15%,transparent 72%);mask-image:radial-gradient(ellipse at top,#000 15%,transparent 72%)}
+[data-theme=light] body::before{opacity:.35}
+.app{position:relative;z-index:1}
+.side{background:var(--side);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset -1px 0 0 rgba(34,227,255,.06)}
+.logo{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;letter-spacing:1.5px}
+.logo .mark{background:linear-gradient(135deg,var(--accent2),var(--cy));box-shadow:0 0 18px rgba(34,227,255,.45)}
+.logo span b{color:var(--cy);text-shadow:0 0 12px rgba(34,227,255,.6)}
+.navlbl{color:#4f6287;letter-spacing:2.5px}
+.nav{transition:background .2s,color .2s,box-shadow .2s}
+.nav .i{color:#4f6287}
+.nav:hover .i,.nav.on .i{color:var(--cy);text-shadow:0 0 10px rgba(34,227,255,.7)}
+.nav.on{background:linear-gradient(90deg,rgba(34,227,255,.14),transparent 85%);box-shadow:inset 2px 0 0 var(--cy);color:var(--ink)}
+.btn{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 22px rgba(124,92,255,.35);letter-spacing:.3px}
+.btn.ghost{background:rgba(255,255,255,.02);box-shadow:none}
+.top h1{font-size:21px;letter-spacing:.3px;text-transform:uppercase}
+.top .sub{color:var(--mut)}
+.chip{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:11.5px;background:rgba(9,15,31,.7);backdrop-filter:blur(8px)}
+.ic{background:rgba(9,15,31,.7);backdrop-filter:blur(8px);transition:box-shadow .2s}
+.ic:hover{box-shadow:0 0 16px rgba(34,227,255,.35)}
+.dot{background:var(--ok);box-shadow:0 0 0 0 rgba(61,255,176,.55);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,255,176,.55)}70%{box-shadow:0 0 0 10px rgba(61,255,176,0)}100%{box-shadow:0 0 0 0 rgba(61,255,176,0)}}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent 38%),var(--panel);
+  border:1px solid var(--line);border-radius:14px;box-shadow:var(--glow),inset 0 1px 0 rgba(255,255,255,.04);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--cy),transparent);opacity:.7}
+.card h3{text-transform:uppercase;letter-spacing:1.6px;font-size:11px;color:var(--cy);font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+.card .cap{letter-spacing:.2px}
+.hero{background:radial-gradient(circle at 82% 18%,rgba(34,227,255,.28),transparent 46%),linear-gradient(135deg,#0c2a6e,#1a0c4c 70%);border:1px solid rgba(34,227,255,.32);box-shadow:0 0 40px rgba(34,227,255,.16)}
+.hero h3{color:#bff6ff!important}
+.radar{position:absolute;right:-70px;top:-70px;width:280px;height:280px;border-radius:50%;pointer-events:none;opacity:.8;
+  background:conic-gradient(from 0deg,rgba(34,227,255,0) 0deg,rgba(34,227,255,.32) 38deg,rgba(34,227,255,0) 62deg);animation:sweep 5s linear infinite}
+.radar::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(34,227,255,.28);
+  box-shadow:inset 0 0 0 46px rgba(34,227,255,.0),inset 0 0 0 47px rgba(34,227,255,.12),inset 0 0 0 92px rgba(34,227,255,.0),inset 0 0 0 93px rgba(34,227,255,.1)}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.ring svg{filter:drop-shadow(0 0 10px rgba(34,227,255,.8))}
+#ring-fg{transition:stroke-dashoffset 1.2s ease}
+.ring .grade{text-shadow:0 0 18px rgba(34,227,255,.7)}
+.grade,.tile .n,.meter .v,.hostname{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+.tile{background:rgba(5,10,24,.55);transition:border-color .2s,box-shadow .2s}
+.tile:hover{border-color:rgba(34,227,255,.35);box-shadow:0 0 18px rgba(34,227,255,.12)}
+.tile .n{text-shadow:0 0 16px currentColor}
+.tile .l{text-transform:uppercase;letter-spacing:1.2px;font-size:10px}
+.bar{background:rgba(120,160,220,.12);height:5px}
+.bar>i{background:linear-gradient(90deg,var(--accent),var(--cy));box-shadow:0 0 10px rgba(34,227,255,.55);transition:width .8s ease}
+.bar.hot>i{background:linear-gradient(90deg,#b1264b,var(--dang));box-shadow:0 0 10px rgba(255,77,125,.6)}
+.atk{background:rgba(5,10,24,.6);border-left:2px solid var(--dang);box-shadow:inset 0 0 28px rgba(255,77,125,.07);transition:transform .2s,box-shadow .2s}
+.atk:hover{transform:translateX(2px);box-shadow:inset 0 0 28px rgba(255,77,125,.12)}
+.tag{background:rgba(34,227,255,.1);color:var(--cy);letter-spacing:.5px;text-transform:uppercase;font-size:10px}
+.ip{color:var(--dang);text-shadow:0 0 10px rgba(255,77,125,.45)}
+.loc{color:var(--cy)}
+.event{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px;border-bottom:1px dashed rgba(120,160,220,.16)}
+.empty{border:1px dashed rgba(34,227,255,.22);background:rgba(5,10,24,.35)}
+th{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;color:var(--cy);letter-spacing:1px}
+td{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px}
+.statusrow{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px}
+.geo{background:radial-gradient(circle at 50% 50%,rgba(34,227,255,.07),transparent 70%),linear-gradient(rgba(34,227,255,.07) 1px,transparent 1px) 0 0/100% 26px,linear-gradient(90deg,rgba(34,227,255,.07) 1px,transparent 1px) 0 0/40px 100%,rgba(5,10,24,.7)}
+.pt{fill:var(--dang);filter:drop-shadow(0 0 6px rgba(255,77,125,.9))}
+.act .mk{box-shadow:0 0 10px currentColor}
+.scanout{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px}
+*{scrollbar-width:thin;scrollbar-color:rgba(34,227,255,.25) transparent}
+[data-theme=light] .radar{display:none}
+[data-theme=light] .card{background:var(--panel)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head>
 <body>
 <div class="app">
@@ -131,7 +203,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
     <!-- OVERVIEW -->
     <section class="view on" data-view="overview">
       <div class="row r-hero">
-        <div class="card hero">
+        <div class="card hero"><div class="radar" aria-hidden="true"></div>
           <h3 style="color:#fff">Your posture</h3>
           <p class="cap">A live grade from observed threat signals on this host.</p>
           <div class="posture">
