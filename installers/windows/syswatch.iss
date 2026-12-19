@@ -5,6 +5,8 @@
   #error SYSWATCH_VERSION must be set (x.y.z)
 #endif
 
+#define DashboardWindowArgs "--app=http://127.0.0.1:8080 --window-size=1280,860"
+
 [Setup]
 AppId={{7C0F5A1E-5B7B-4E8E-9C6B-3B1F2A7D9E41}
 AppName=SYSWATCH
@@ -48,20 +50,41 @@ Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "Ico
 Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "IconIndex"; String: "0"
 
 [Icons]
-Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Comment: "Open the SYSWATCH security dashboard"
+Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{code:AppBrowserPath}"; Parameters: "{#DashboardWindowArgs}"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Comment: "Open the SYSWATCH security dashboard in its own window"; Check: HasAppBrowser
+Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Comment: "Open the SYSWATCH security dashboard"; Check: not HasAppBrowser
 Name: "{autoprograms}\Uninstall SYSWATCH"; Filename: "{uninstallexe}"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0
-Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Tasks: desktopicon
+Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{code:AppBrowserPath}"; Parameters: "{#DashboardWindowArgs}"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Tasks: desktopicon; Check: HasAppBrowser
+Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Tasks: desktopicon; Check: not HasAppBrowser
 
 [UninstallDelete]
 Type: files; Name: "{app}\SYSWATCH Dashboard.url"
 
 [Run]
 ; Open the dashboard right after a successful (interactive) install, so it behaves like an app.
-Filename: "{app}\SYSWATCH Dashboard.url"; Description: "Open the SYSWATCH dashboard now"; Flags: postinstall shellexec nowait skipifsilent
+Filename: "{code:AppBrowserPath}"; Parameters: "{#DashboardWindowArgs}"; Description: "Open the SYSWATCH dashboard window now"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: HasAppBrowser
+Filename: "{app}\SYSWATCH Dashboard.url"; Description: "Open the SYSWATCH dashboard now"; Flags: postinstall shellexec nowait skipifsilent; Check: not HasAppBrowser
 
 [Code]
 var
   ServiceInstallFailed: Boolean;
+
+{ Path of Microsoft Edge (preferred) or Google Chrome, used to open the dashboard
+  as its own app window with no address bar. Empty when neither is installed. }
+function AppBrowserPath(Param: String): String;
+var
+  P: String;
+begin
+  Result := '';
+  if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe', '', P) then
+    Result := P
+  else if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe', '', P) then
+    Result := P;
+end;
+
+function HasAppBrowser(): Boolean;
+begin
+  Result := AppBrowserPath('') <> '';
+end;
 
 function ServicePs(Action: String): Integer;
 var
