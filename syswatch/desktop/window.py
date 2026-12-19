@@ -5,9 +5,10 @@ check, a native window loads it. Closing the window stops the server.
 """
 from __future__ import annotations
 
+import http.client
 import threading
 import time
-import urllib.request
+import urllib.parse
 from typing import Callable
 
 TITLE = "SYSWATCH"
@@ -30,8 +31,14 @@ def wait_until_ready(url: str, timeout: float = 10.0, interval: float = 0.2,
     """Poll the dashboard until it answers with HTTP 200 or the timeout passes."""
 
     def _status(target: str) -> int:
-        with urllib.request.urlopen(target, timeout=2) as resp:  # noqa: S310 (loopback only)
-            return resp.status
+        # Loopback only: dashboard_url() refuses any other host.
+        parts = urllib.parse.urlsplit(target)
+        conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=2)
+        try:
+            conn.request("GET", parts.path or "/")
+            return conn.getresponse().status
+        finally:
+            conn.close()
 
     check = opener or _status
     deadline = time.monotonic() + timeout
