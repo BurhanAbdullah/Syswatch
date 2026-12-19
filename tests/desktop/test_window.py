@@ -74,3 +74,18 @@ def test_run_window_stops_server_when_window_cannot_open(monkeypatch):
     assert window.run_window(server, "127.0.0.1", 8080, on_error=messages.append) == 1
     assert server.stopped and server.closed
     assert "no WebView2 runtime" in messages[0]
+
+
+def test_run_window_attaches_when_service_already_serves(monkeypatch):
+    opened = []
+    monkeypatch.setattr(window, "wait_until_ready", lambda url, **k: True)
+    monkeypatch.setattr(window, "open_window", lambda url, **k: opened.append(url))
+    assert window.run_window(None, "127.0.0.1", 8080) == 0
+    assert opened == ["http://127.0.0.1:8080/"]
+
+
+def test_run_window_attach_reports_missing_service(monkeypatch):
+    messages = []
+    monkeypatch.setattr(window, "wait_until_ready", lambda url, **k: False)
+    assert window.run_window(None, "127.0.0.1", 8080, on_error=messages.append) == 1
+    assert "not answering" in messages[0]

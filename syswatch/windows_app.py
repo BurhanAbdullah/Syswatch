@@ -102,7 +102,10 @@ def run_window() -> int:
     _startup_checks()
     server.validate_bind(server.HOST, server.PORT)
     server.validate_auth()
-    httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
+    try:
+        httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
+    except OSError:
+        httpd = None  # the background service already owns the port: attach to it
     return window.run_window(httpd, server.HOST, server.PORT)
 
 

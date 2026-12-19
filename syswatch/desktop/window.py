@@ -59,12 +59,23 @@ def open_window(url: str, title: str = TITLE, width: int = WIDTH, height: int = 
 
 
 def run_window(server, host: str, port: int, on_error: Callable[[str], None] = print) -> int:
-    """Start the dashboard server, open the window, and stop the server when it closes.
+    """Open the window on the dashboard, starting the server if needed.
 
-    ``server`` is the dashboard HTTP server instance (already bound to host:port).
-    Returns 0 on a normal close, 1 if the window could not open.
+    ``server`` is a dashboard HTTP server already bound to host:port. Pass None when the
+    background service already serves the dashboard: the window then only attaches to it,
+    and closing the window does not stop the service. Returns 0 on a normal close, 1 otherwise.
     """
     url = dashboard_url(host, port)
+    if server is None:
+        try:
+            if not wait_until_ready(url, timeout=3.0):
+                on_error("SYSWATCH dashboard is not answering. Check that the SYSWATCH service is running.")
+                return 1
+            open_window(url)
+            return 0
+        except DesktopUnavailable as exc:
+            on_error(f"SYSWATCH could not open its window: {exc}")
+            return 1
     thread = threading.Thread(target=server.serve_forever, name="syswatch-dashboard", daemon=True)
     thread.start()
     try:
