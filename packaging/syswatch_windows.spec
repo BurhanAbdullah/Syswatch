@@ -1,8 +1,13 @@
 # PyInstaller one-file build for the supported Windows validation target.
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_all
+
 block_cipher = None
 ROOT = Path(SPEC).resolve().parents[1]
+
+# Native window (pywebview): bundle its web assets, DLLs and submodules.
+webview_datas, webview_bins, webview_hidden = collect_all("webview")
 
 a = Analysis(
     [str(ROOT / "syswatch" / "windows_app.py")],
@@ -12,9 +17,10 @@ a = Analysis(
         str(ROOT / "syswatch" / "licensing"),
         str(ROOT / "syswatch" / "integrity"),
     ],
-    binaries=[],
-    datas=[(str(ROOT / "web"), "web")],
-    hiddenimports=[
+    binaries=webview_bins,
+    datas=[(str(ROOT / "web"), "web")] + webview_datas,
+    hiddenimports=webview_hidden + [
+        "syswatch.desktop.window",
         "syswatch.platform_windows",
         "syswatch.api.server",
         "syswatch.agent.causal_engine",

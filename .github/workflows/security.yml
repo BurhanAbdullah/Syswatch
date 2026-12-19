@@ -103,6 +103,10 @@ jobs:
                       # import the hash-pinned pyca/cryptography provider.
                       if name == 'cryptography' and path.parts[:2] == ('syswatch', 'security'):
                           continue
+                      # syswatch/desktop is the single documented exception for the native
+                      # window library (pywebview, hash-pinned in requirements-desktop.txt).
+                      if name == 'webview' and path.parts[:2] == ('syswatch', 'desktop'):
+                          continue
                       if name not in allowed and name not in local_modules:
                           external.append(f'{path}: {name}')
           if external:

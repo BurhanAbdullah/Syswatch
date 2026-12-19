@@ -92,10 +92,26 @@ def run_signal(argv: list[str], service_state: bool) -> int:
     return 0
 
 
+def run_window() -> int:
+    """Dashboard in its own native window (no browser)."""
+    from syswatch import platform_runtime
+    platform_runtime.prepare_environment(service=False)
+    from syswatch.api import server
+    platform_runtime.configure(server, "macos")
+    server.WEB = _bundle_root() / "web"
+    server.validate_bind(server.HOST, server.PORT)
+    server.validate_auth()
+    from syswatch.desktop import window
+    httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
+    return window.run_window(httpd, server.HOST, server.PORT)
+
+
 def main(argv: list[str]) -> int:
     command = argv[0] if argv else "console"
     if command == "daemon":
         return run(daemon=True)
+    if command == "window":
+        return run_window()
     if command in ("console", "dashboard"):
         return run(daemon=False)
     if command == "crypto":
@@ -109,7 +125,7 @@ def main(argv: list[str]) -> int:
     if command in ("version", "--version"):
         print(f"SYSWATCH {_version()}")
         return 0
-    print("usage: syswatch [console|daemon|crypto ...|version]", file=sys.stderr)
+    print("usage: syswatch [window|console|daemon|crypto ...|version]", file=sys.stderr)
     return 2
 
 
