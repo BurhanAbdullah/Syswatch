@@ -40,6 +40,39 @@
     io2.observe(b);
   });
 
+  // Simulated threat feed. Example data only: nothing is read from the visitor's machine.
+  var simFeed = document.getElementById('sim-feed');
+  if (simFeed) {
+    var events = [
+      ['12:04:11', 'Process started', 'pid 4120, powershell.exe'],
+      ['12:04:12', 'Outbound connection', 'port 4444 opened by pid 4120'],
+      ['12:04:13', 'Chain linked', 'stage: command and control, confidence 78%'],
+      ['12:04:14', 'Alert raised', 'source IP 203.0.113.42 (example)']
+    ];
+    var rows = events.map(function (ev) {
+      var li = document.createElement('li');
+      li.innerHTML = '<time></time><b></b><span></span>';
+      li.querySelector('time').textContent = ev[0];
+      li.querySelector('b').textContent = ev[1];
+      li.querySelector('span').textContent = ev[2];
+      simFeed.appendChild(li);
+      return li;
+    });
+    if (reduce) {
+      rows.forEach(function (li) { li.classList.add('show'); });
+    } else {
+      var idx = 0;
+      var tick = function () {
+        if (idx < rows.length) { rows[idx].classList.add('show'); idx += 1; setTimeout(tick, 900); }
+        else { setTimeout(function () { rows.forEach(function (li) { li.classList.remove('show'); }); idx = 0; setTimeout(tick, 1400); }, 2400); }
+      };
+      var simIo = new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting) { simIo.disconnect(); tick(); }
+      }, { threshold: 0.4 });
+      simIo.observe(simFeed);
+    }
+  }
+
   if (reduce) { return; }
 
   // Spotlight that follows the pointer across cards.
