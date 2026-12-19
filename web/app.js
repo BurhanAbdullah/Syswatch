@@ -220,6 +220,7 @@ document.querySelectorAll('[data-nav]').forEach(function(n){n.addEventListener('
 var ACTIONS=[].concat(Object.keys(VIEWS).map(function(v){return{label:'Go to '+VIEWS[v],hint:'view',run:function(){show(v)}}}),[
   {label:'Run new scan',hint:'action',run:runScan},
   {label:'Toggle theme',hint:'action',run:toggleTheme},
+  {label:'Follow Windows or macOS theme',hint:'action',run:followSystemTheme},
   {label:'Pause or resume live updates',hint:'action',run:togglePause},
   {label:'Download JSON snapshot',hint:'export',run:exportJSON}]);
 var palIdx=0,palList=[];
@@ -270,9 +271,12 @@ $('exp-procs').addEventListener('click',exportProcs);
 
 // ---- theme, pause, interval ----
 function toggleTheme(){var cur=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
-  document.documentElement.setAttribute('data-theme',cur);$('theme').textContent=cur==='light'?'☀':'☾';try{localStorage.setItem('syswatch_theme',cur)}catch(e){}}
+  if(window.syswatchTheme)window.syswatchTheme.set(cur);}
+function followSystemTheme(){if(window.syswatchTheme)window.syswatchTheme.follow();}
+function syncThemeIcon(){$('theme').textContent=document.documentElement.getAttribute('data-theme')==='light'?'☀':'☾';}
+document.addEventListener('syswatch-theme',syncThemeIcon);
 $('theme').addEventListener('click',toggleTheme);
-$('theme').textContent=document.documentElement.getAttribute('data-theme')==='light'?'☀':'☾';
+syncThemeIcon();
 function togglePause(){paused=!paused;$('pause').textContent=paused?'▶':'❚❚';$('pause').title=paused?'Resume live updates':'Pause live updates';
   $('live').classList.toggle('off',paused);if(paused){clearTimeout(timer)}else{refreshLoop()}toast(paused?'Live updates paused':'Live updates resumed')}
 $('pause').addEventListener('click',togglePause);

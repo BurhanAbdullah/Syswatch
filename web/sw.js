@@ -1,7 +1,7 @@
 /* SYSWATCH dashboard service worker: caches the app shell so the installed PWA
    opens instantly and shows an offline screen when the agent is unreachable.
    Live API responses (/api/*) are always fetched from the network, never cached. */
-const CACHE = 'syswatch-shell-v3';
+const CACHE = 'syswatch-shell-v4';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
                '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png',
                '/app.js', '/theme-init.js'];
