@@ -6,10 +6,13 @@ check, a native window loads it. Closing the window stops the server.
 from __future__ import annotations
 
 import http.client
+import json
 import threading
 import time
 import urllib.parse
 from typing import Callable
+
+from syswatch.desktop import alarm
 
 TITLE = "SYSWATCH"
 WIDTH = 1280
@@ -52,6 +55,23 @@ def wait_until_ready(url: str, timeout: float = 10.0, interval: float = 0.2,
     return False
 
 
+def fetch_chains(url: str, token: str | None = None) -> list:
+    """Active threat chains from the loopback agent summary. Empty list on any failure."""
+    parts = urllib.parse.urlsplit(url)
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=3)
+    try:
+        conn.request("GET", "/api/agent", headers=headers)
+        resp = conn.getresponse()
+        if resp.status != 200:
+            return []
+        return list(json.loads(resp.read()).get("chains", []))
+    except (OSError, ValueError):
+        return []
+    finally:
+        conn.close()
+
+
 def open_window(url: str, title: str = TITLE, width: int = WIDTH, height: int = HEIGHT) -> None:
     """Show the dashboard in a native window and block until the user closes it."""
     try:
@@ -65,7 +85,15 @@ def open_window(url: str, title: str = TITLE, width: int = WIDTH, height: int = 
         raise DesktopUnavailable(f"web engine could not start: {exc}") from exc
 
 
-def run_window(server, host: str, port: int, on_error: Callable[[str], None] = print) -> int:
+def _start_alarm(url: str, token: str | None) -> threading.Event:
+    stop = threading.Event()
+    threading.Thread(target=alarm.run_alarm_loop,
+                     args=(lambda: fetch_chains(url, token), stop), name="syswatch-alarm", daemon=True).start()
+    return stop
+
+
+def run_window(server, host: str, port: int, on_error: Callable[[str], None] = print,
+               token: str | None = None) -> int:
     """Open the window on the dashboard, starting the server if needed.
 
     ``server`` is a dashboard HTTP server already bound to host:port. Pass None when the
@@ -78,7 +106,11 @@ def run_window(server, host: str, port: int, on_error: Callable[[str], None] = p
             if not wait_until_ready(url, timeout=3.0):
                 on_error("SYSWATCH dashboard is not answering. Check that the SYSWATCH service is running.")
                 return 1
-            open_window(url)
+            stop = _start_alarm(url, token)
+            try:
+                open_window(url)
+            finally:
+                stop.set()
             return 0
         except DesktopUnavailable as exc:
             on_error(f"SYSWATCH could not open its window: {exc}")
@@ -89,7 +121,11 @@ def run_window(server, host: str, port: int, on_error: Callable[[str], None] = p
         if not wait_until_ready(url):
             on_error("SYSWATCH dashboard did not start in time. See the service log.")
             return 1
-        open_window(url)
+        stop = _start_alarm(url, token)
+        try:
+            open_window(url)
+        finally:
+            stop.set()
         return 0
     except DesktopUnavailable as exc:
         on_error(f"SYSWATCH could not open its window: {exc}")

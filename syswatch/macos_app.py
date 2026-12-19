@@ -103,7 +103,7 @@ def run_window() -> int:
     server.validate_auth()
     from syswatch.desktop import window
     httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
-    return window.run_window(httpd, server.HOST, server.PORT)
+    return window.run_window(httpd, server.HOST, server.PORT, token=server.api_token())
 
 
 def main(argv: list[str]) -> int:
