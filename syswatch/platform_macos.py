@@ -159,9 +159,13 @@ def ssh_health() -> dict:
             "password_authentication": password}
 
 
-def process_lineage(limit: int = 250) -> list[dict]:
-    out = _run(["/bin/ps", "-axo", "pid=,ppid=,stat=,user=,lstart=,comm="], timeout=3)
-    result = []
+def _parse_ps(out: str, limit: int) -> list[dict]:
+    """Parse ``ps -axo pid=,ppid=,stat=,user=,lstart=,comm=`` output.
+
+    Every row is read before the limit applies, and the lowest PIDs are kept.
+    ``ps`` does not promise an order, so cutting the list first could drop launchd (PID 1).
+    """
+    rows = []
     for line in out.splitlines():
         parts = line.split(None, 9)
         if len(parts) < 10:
@@ -172,12 +176,16 @@ def process_lineage(limit: int = 250) -> list[dict]:
             start = time.mktime(time.strptime(lstart, "%a %b %d %H:%M:%S %Y"))
         except ValueError:
             start = 0
-        result.append({"pid": int(pid), "ppid": int(ppid), "state": state[:1], "name": os.path.basename(comm),
-                       "exe": comm, "user": user, "start_time": round(start, 3)})
-        if len(result) >= limit:
-            break
-    result.sort(key=lambda x: (x["ppid"], x["pid"]))
-    return result
+        rows.append({"pid": int(pid), "ppid": int(ppid), "state": state[:1], "name": os.path.basename(comm),
+                     "exe": comm, "user": user, "start_time": round(start, 3)})
+    rows.sort(key=lambda x: x["pid"])
+    rows = rows[:limit]
+    rows.sort(key=lambda x: (x["ppid"], x["pid"]))
+    return rows
+
+
+def process_lineage(limit: int = 250) -> list[dict]:
+    return _parse_ps(_run(["/bin/ps", "-axo", "pid=,ppid=,stat=,user=,lstart=,comm="], timeout=3), limit)
 
 
 def filesystem_roots() -> tuple[str, ...]:
