@@ -106,7 +106,7 @@ def run_window() -> int:
         httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
     except OSError:
         httpd = None  # the background service already owns the port: attach to it
-    return window.run_window(httpd, server.HOST, server.PORT)
+    return window.run_window(httpd, server.HOST, server.PORT, token=server.api_token())
 
 
 def run_service() -> int:
