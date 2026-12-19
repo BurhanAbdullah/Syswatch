@@ -95,6 +95,17 @@ def run_console() -> int:
     return 0
 
 
+def run_window() -> int:
+    """Dashboard in its own native window (no browser). Used by the Start Menu shortcut."""
+    from syswatch.desktop import window
+    server, _ = _load_server(service=False)
+    _startup_checks()
+    server.validate_bind(server.HOST, server.PORT)
+    server.validate_auth()
+    httpd = server.ThreadingHTTPServer((server.HOST, server.PORT), server.Handler)
+    return window.run_window(httpd, server.HOST, server.PORT)
+
+
 def run_service() -> int:
     from syswatch import windows_service
     holder: dict = {}
@@ -167,7 +178,9 @@ def main(argv: list[str]) -> int:
         return 0
     if command in ("console", "dashboard"):
         return run_console()
-    print("usage: syswatch.exe [console|service|crypto ...|version]", file=sys.stderr)
+    if command == "window":
+        return run_window()
+    print("usage: syswatch.exe [window|console|service|crypto ...|version]", file=sys.stderr)
     return 2
 
 
