@@ -48,9 +48,9 @@ Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "Ico
 Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "IconIndex"; String: "0"
 
 [Icons]
-Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; Comment: "Open the SYSWATCH security dashboard"
-Name: "{autoprograms}\Uninstall SYSWATCH"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; Tasks: desktopicon
+Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Comment: "Open the SYSWATCH security dashboard"
+Name: "{autoprograms}\Uninstall SYSWATCH"; Filename: "{uninstallexe}"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0
+Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Tasks: desktopicon
 
 [UninstallDelete]
 Type: files; Name: "{app}\SYSWATCH Dashboard.url"
