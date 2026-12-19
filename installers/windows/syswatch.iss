@@ -41,27 +41,23 @@ Source: "syswatch.ico"; DestDir: "{app}"; Flags: ignoreversion
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut to the SYSWATCH dashboard"; Flags: unchecked
 
-[INI]
-; An internet shortcut that opens the local dashboard in the default browser.
-Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://127.0.0.1:8080"
-Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "IconFile"; String: "{app}\syswatch.ico"
-Filename: "{app}\SYSWATCH Dashboard.url"; Section: "InternetShortcut"; Key: "IconIndex"; String: "0"
-
 [Icons]
-Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; Comment: "Open the SYSWATCH security dashboard"
-Name: "{autoprograms}\Uninstall SYSWATCH"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{app}\SYSWATCH Dashboard.url"; Tasks: desktopicon
+Name: "{autoprograms}\SYSWATCH Dashboard"; Filename: "{app}\syswatch.exe"; Parameters: "window"; WorkingDir: "{app}"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Comment: "Open the SYSWATCH security dashboard in its own window"
+Name: "{autoprograms}\Uninstall SYSWATCH"; Filename: "{uninstallexe}"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0
+Name: "{autodesktop}\SYSWATCH Dashboard"; Filename: "{app}\syswatch.exe"; Parameters: "window"; WorkingDir: "{app}"; IconFilename: "{app}\syswatch.ico"; IconIndex: 0; Tasks: desktopicon
 
 [UninstallDelete]
 Type: files; Name: "{app}\SYSWATCH Dashboard.url"
 
 [Run]
 ; Open the dashboard right after a successful (interactive) install, so it behaves like an app.
-Filename: "{app}\SYSWATCH Dashboard.url"; Description: "Open the SYSWATCH dashboard now"; Flags: postinstall shellexec nowait skipifsilent
+Filename: "{app}\syswatch.exe"; Parameters: "window"; WorkingDir: "{app}"; Description: "Open the SYSWATCH dashboard window now"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [Code]
 var
   ServiceInstallFailed: Boolean;
+
+
 
 function ServicePs(Action: String): Integer;
 var

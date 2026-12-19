@@ -54,6 +54,16 @@ def test_process_parser(monkeypatch):
     assert procs[1]["name"] == "syswatch" and procs[1]["start_time"] > 0
 
 
+def test_process_list_keeps_launchd_when_truncated():
+    # ps can list launchd (PID 1) after many other processes. The limit must not drop it.
+    rows = "".join(f"{pid:>5}     1 S    user     Thu Dec 10 09:00:00 2026 /usr/bin/app{pid}\n"
+                   for pid in range(2, 400))
+    ps = rows + "    1     0 Ss   root     Thu Dec 10 09:00:00 2026 /sbin/launchd\n"
+    procs = mac._parse_ps(ps, 250)
+    assert len(procs) == 250
+    assert any(p["pid"] == 1 for p in procs)
+
+
 @on_macos
 def test_live_macos_metrics():
     m = mac.metrics()
