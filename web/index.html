@@ -68,6 +68,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .radar::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(34,227,255,.28);box-shadow:inset 0 0 0 47px rgba(34,227,255,.12),inset 0 0 0 93px rgba(34,227,255,.1)}
 @keyframes sweep{to{transform:rotate(360deg)}}
 [data-theme=light] .radar{display:none}
+[data-theme=light] .tile,[data-theme=light] .mx,[data-theme=light] .empty{background:#ffffff}
+[data-theme=light] .atk{background:#fff5f7}
+[data-theme=light] .geo{background:#eef3fb}
+[data-theme=light] .tile .n{text-shadow:none}
+[data-theme=light] .tile:hover,[data-theme=light] .mx:hover{box-shadow:0 0 0 1px rgba(47,107,255,.25)}
 .posture{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .ring{position:relative;width:128px;height:128px;flex:0 0 auto}
 .ring svg{filter:drop-shadow(0 0 10px rgba(34,227,255,.8))}
