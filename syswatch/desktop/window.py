@@ -1,0 +1,81 @@
+"""Open the SYSWATCH dashboard in its own window.
+
+The loopback dashboard server runs in a background thread. Once it answers its health
+check, a native window loads it. Closing the window stops the server.
+"""
+from __future__ import annotations
+
+import threading
+import time
+import urllib.request
+from typing import Callable
+
+TITLE = "SYSWATCH"
+WIDTH = 1280
+HEIGHT = 860
+
+
+class DesktopUnavailable(RuntimeError):
+    """The native window library or its web engine is not available on this system."""
+
+
+def dashboard_url(host: str, port: int) -> str:
+    if host not in ("127.0.0.1", "localhost"):
+        raise ValueError("the window may only open a loopback dashboard")
+    return f"http://{host}:{int(port)}/"
+
+
+def wait_until_ready(url: str, timeout: float = 10.0, interval: float = 0.2,
+                     opener: Callable[[str], int] | None = None) -> bool:
+    """Poll the dashboard until it answers with HTTP 200 or the timeout passes."""
+
+    def _status(target: str) -> int:
+        with urllib.request.urlopen(target, timeout=2) as resp:  # noqa: S310 (loopback only)
+            return resp.status
+
+    check = opener or _status
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            if check(url) == 200:
+                return True
+        except OSError:
+            pass
+        time.sleep(interval)
+    return False
+
+
+def open_window(url: str, title: str = TITLE, width: int = WIDTH, height: int = HEIGHT) -> None:
+    """Show the dashboard in a native window and block until the user closes it."""
+    try:
+        import webview  # pywebview: WebView2 on Windows, WKWebView on macOS
+    except ImportError as exc:
+        raise DesktopUnavailable(f"window library not installed: {exc}") from exc
+    webview.create_window(title, url, width=width, height=height, min_size=(900, 600))
+    try:
+        webview.start()
+    except Exception as exc:  # e.g. WebView2 runtime missing on Windows
+        raise DesktopUnavailable(f"web engine could not start: {exc}") from exc
+
+
+def run_window(server, host: str, port: int, on_error: Callable[[str], None] = print) -> int:
+    """Start the dashboard server, open the window, and stop the server when it closes.
+
+    ``server`` is the dashboard HTTP server instance (already bound to host:port).
+    Returns 0 on a normal close, 1 if the window could not open.
+    """
+    url = dashboard_url(host, port)
+    thread = threading.Thread(target=server.serve_forever, name="syswatch-dashboard", daemon=True)
+    thread.start()
+    try:
+        if not wait_until_ready(url):
+            on_error("SYSWATCH dashboard did not start in time. See the service log.")
+            return 1
+        open_window(url)
+        return 0
+    except DesktopUnavailable as exc:
+        on_error(f"SYSWATCH could not open its window: {exc}")
+        return 1
+    finally:
+        server.shutdown()
+        server.server_close()

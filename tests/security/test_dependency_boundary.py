@@ -22,6 +22,8 @@ def test_runtime_dependency_boundary():
         for name in _imports(path):
             if name == "cryptography" and rel.parts[:2] == ("syswatch", "security"):
                 continue
+            if name == "webview" and rel.parts[:2] == ("syswatch", "desktop"):
+                continue
             if name not in allowed:
                 bad.append(f"{rel}: {name}")
     assert not bad, bad
