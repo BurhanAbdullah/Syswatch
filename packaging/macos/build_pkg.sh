@@ -27,6 +27,36 @@ install -m 0644 packaging/macos/com.syswatch.agent.plist "$PAYLOAD/Library/Launc
 plutil -lint "$PAYLOAD/Library/LaunchDaemons/com.syswatch.agent.plist"
 chmod 0755 packaging/macos/scripts/preinstall packaging/macos/scripts/postinstall
 
+# Clickable app in /Applications: its icon is the SYSWATCH radar mark, and opening it shows the dashboard window.
+APPBUNDLE="$PAYLOAD/Applications/SYSWATCH.app"
+mkdir -p "$APPBUNDLE/Contents/MacOS" "$APPBUNDLE/Contents/Resources"
+install -m 0644 packaging/icons/syswatch.icns "$APPBUNDLE/Contents/Resources/syswatch.icns"
+cat > "$APPBUNDLE/Contents/MacOS/SYSWATCH" <<'SH'
+#!/bin/sh
+# Opens the SYSWATCH dashboard window from the installed application folder.
+exec "/Library/Application Support/SYSWATCH/app/syswatch" window
+SH
+chmod 0755 "$APPBUNDLE/Contents/MacOS/SYSWATCH"
+cat > "$APPBUNDLE/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>SYSWATCH</string>
+  <key>CFBundleDisplayName</key><string>SYSWATCH</string>
+  <key>CFBundleIdentifier</key><string>com.syswatch.app</string>
+  <key>CFBundleExecutable</key><string>SYSWATCH</string>
+  <key>CFBundleIconFile</key><string>syswatch</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+plutil -lint "$APPBUNDLE/Contents/Info.plist"
+
 pkgbuild --root "$PAYLOAD" --identifier com.syswatch.agent --version "$VERSION" --install-location / \
   --scripts packaging/macos/scripts --ownership recommended "$WORK/component.pkg"
 

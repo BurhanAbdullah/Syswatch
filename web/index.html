@@ -88,6 +88,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 @keyframes spin{to{--spin:360deg}}
 @media (prefers-reduced-motion:reduce){[data-theme=dark] .card::after,[data-theme=dark] .hero:before{animation:none}}
 
+[data-theme=light] .tile,[data-theme=light] .mx,[data-theme=light] .empty{background:#ffffff}
+[data-theme=light] .atk{background:#fff5f7}
+[data-theme=light] .geo{background:#eef3fb}
+[data-theme=light] .tile .n{text-shadow:none}
+[data-theme=light] .tile:hover,[data-theme=light] .mx:hover{box-shadow:0 0 0 1px rgba(47,107,255,.25)}
 .posture{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .ring{position:relative;width:128px;height:128px;flex:0 0 auto}
 .ring svg{filter:drop-shadow(0 0 10px rgba(34,227,255,.8))}
