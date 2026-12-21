@@ -92,6 +92,22 @@ def run_signal(argv: list[str], service_state: bool) -> int:
     return 0
 
 
+def run_webscan(argv: list[str], service_state: bool) -> int:
+    """Scan web server access logs and report new probes, with their source IPs."""
+    import json
+    from syswatch import platform_runtime
+    from syswatch.agent import web_access_logs
+    platform_runtime.prepare_environment(service=service_state)
+    import causal_engine  # type: ignore
+    paths = argv or [p for p in web_access_logs.DEFAULT_LOGS if os.path.isfile(p)]
+    state = f"{causal_engine.engine.state}.webseen"
+    seen = web_access_logs.load_seen(state)
+    added = web_access_logs.ingest_scan(causal_engine.engine, paths, seen)
+    web_access_logs.save_seen(state, seen)
+    print(json.dumps({"logs": paths, "new_signals": added}))
+    return 0
+
+
 def run_window() -> int:
     """Dashboard in its own native window (no browser)."""
     from syswatch import platform_runtime
@@ -122,6 +138,8 @@ def main(argv: list[str]) -> int:
         return run_signal(argv[1:], service_state=os.environ.get("SYSWATCH_USER_STATE") != "1")
     if command == "demo":
         return run_signal(["--demo"], service_state=os.environ.get("SYSWATCH_USER_STATE") != "1")
+    if command == "webscan":
+        return run_webscan(argv[1:], service_state=os.environ.get("SYSWATCH_USER_STATE") != "1")
     if command in ("version", "--version"):
         print(f"SYSWATCH {_version()}")
         return 0

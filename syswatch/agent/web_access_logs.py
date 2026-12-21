@@ -11,6 +11,7 @@ this status". What it cannot say: whether the attack succeeded. That needs
 process and file evidence from the other SYSWATCH monitors.
 """
 import ipaddress
+import json
 import os
 import re
 from collections import Counter
@@ -125,3 +126,46 @@ def describe(signal):
     where = f" on {signal['path']}" if signal.get('path') else ''
     return (f"{signal['reason']} from {signal['ip']}{where}, "
             f"{signal['count']} request(s), last status {signal['status'] or 'n/a'}")
+
+
+DEFAULT_LOGS = (
+    '/var/log/nginx/access.log',
+    '/var/log/apache2/access.log',
+    '/var/log/httpd/access_log',
+)
+
+
+def ingest_scan(engine, paths, seen):
+    """Feed new web signals into a causal engine. Returns how many were ingested.
+
+    ``seen`` is a set the caller keeps between runs. A (type, IP, path) that
+    was already reported is not reported again, so a probe that repeats on
+    every scan produces one alert, not one per scan.
+    """
+    added = 0
+    for path in paths:
+        for sig in scan(path):
+            key = (sig['type'], sig['ip'], sig['path'])
+            if key in seen:
+                continue
+            seen.add(key)
+            engine.ingest(sig['type'], describe(sig))
+            added += 1
+    return added
+
+
+def load_seen(path):
+    """Load reported (type, IP, path) keys saved by an earlier run."""
+    try:
+        with open(path, encoding='utf-8') as fh:
+            return {tuple(item) for item in json.load(fh)}
+    except (OSError, ValueError):
+        return set()
+
+
+def save_seen(path, seen):
+    """Save reported keys atomically so the next run does not repeat them."""
+    tmp = f"{path}.tmp"
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        json.dump(sorted(list(item) for item in seen)[-5000:], fh)
+    os.replace(tmp, path)
