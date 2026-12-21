@@ -6,7 +6,9 @@ UNITS = Path(__file__).resolve().parents[1] / "packaging" / "linux"
 def test_webscan_service_is_oneshot_and_read_only_on_logs():
     text = (UNITS / "syswatch-webscan.service").read_text(encoding="utf-8")
     assert "Type=oneshot" in text
-    assert "webscan" in text
+    assert "web_scan_cli.py" in text
+    assert "SupplementaryGroups=adm" in text
+    assert "SYSWATCH_STATE_DIR=/var/lib/syswatch" in text
     assert "NoNewPrivileges=yes" in text
     assert "ProtectSystem=strict" in text
     # The scan reads logs; it must not be able to write them.

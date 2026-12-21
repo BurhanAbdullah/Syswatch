@@ -92,9 +92,15 @@ fi
 exec /opt/syswatch/syswatch/agents/feed_signal.sh "$@"
 SIGNAL
 chmod 0755 /usr/local/bin/syswatch-signal
+# Web access log scan: read-only access to web server logs via the adm group,
+# run once a minute by a timer. Removed again by postrm.
+if getent group adm >/dev/null; then usermod -a -G adm syswatch; fi
+install -m 0644 /opt/syswatch/packaging/linux/syswatch-webscan.service /etc/systemd/system/syswatch-webscan.service
+install -m 0644 /opt/syswatch/packaging/linux/syswatch-webscan.timer /etc/systemd/system/syswatch-webscan.timer
 systemctl daemon-reload
 systemctl enable syswatch.service
 if [ -d /run/systemd/system ] && [ "$(cat /proc/1/comm 2>/dev/null || true)" = "systemd" ]; then
+  systemctl enable --now syswatch-webscan.timer || true
   systemctl restart syswatch.service || systemctl start syswatch.service
 else
   echo "SYSWATCH: package installed; systemd is not PID 1, so the service was not started in this container."
@@ -109,8 +115,8 @@ SYSTEMD_ACTIVE=0
 if [ -d /run/systemd/system ] && [ "$(cat /proc/1/comm 2>/dev/null || true)" = "systemd" ]; then SYSTEMD_ACTIVE=1; fi
 case "${1:-}" in
   remove|purge)
-    if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl disable --now syswatch.service 2>/dev/null || true; fi
-    rm -f /etc/systemd/system/syswatch.service /usr/local/bin/syswatch /usr/local/bin/syswatch-signal
+    if [ "$SYSTEMD_ACTIVE" -eq 1 ]; then systemctl disable --now syswatch-webscan.timer syswatch.service 2>/dev/null || true; fi
+    rm -f /etc/systemd/system/syswatch.service /etc/systemd/system/syswatch-webscan.service /etc/systemd/system/syswatch-webscan.timer /usr/local/bin/syswatch /usr/local/bin/syswatch-signal
     # Opt-in crypto provider (scripts/linux_crypto.sh); keys in /etc/syswatch/keys are preserved.
     rm -f /etc/systemd/system/syswatch.service.d/50-syswatch-crypto.conf /etc/syswatch/crypto.env
     rmdir /etc/systemd/system/syswatch.service.d 2>/dev/null || true

@@ -13,6 +13,7 @@ process and file evidence from the other SYSWATCH monitors.
 import ipaddress
 import json
 import os
+import sys
 import re
 from collections import Counter
 from urllib.parse import unquote
@@ -28,6 +29,17 @@ _LINE = re.compile(
 TAIL_BYTES = 512 * 1024          # read at most the last 512 KiB per scan
 MAX_LINES = 5000                 # and at most this many lines
 AUTH_FAIL_THRESHOLD = 10         # 401/403 answers from one IP before it is flagged
+
+# Decoy paths. Nothing on a real site links to these, so a request for one
+# is a strong sign of a human or a tool looking for secrets.
+CANARY_PATHS = (
+    '/backup.sql', '/db_backup.sql', '/database.sql.gz', '/site-backup.zip',
+    '/config.php.bak', '/.env.production', '/.env.bak', '/id_rsa',
+    '/.aws/credentials.bak', '/admin/backup.tar.gz',
+)
+# Findings that deserve an immediate alert. Plain probes are common on any
+# public server, so they go to the dashboard and journal only.
+NOTIFY_TYPES = ('web_canary_hit', 'web_injection_attempt', 'web_path_traversal', 'web_auth_failures')
 
 PROBE_PATHS = (
     '/wp-admin', '/wp-login.php', '/xmlrpc.php', '/phpmyadmin', '/.env',
@@ -76,6 +88,8 @@ def classify(entry):
     path = entry['path']
     decoded = unquote(path)
     found = []
+    if decoded.lower().split('?', 1)[0] in CANARY_PATHS:
+        found.append(('web_canary_hit', 'request for a decoy file no visitor should open'))
     if TRAVERSAL.search(path) or TRAVERSAL.search(decoded):
         found.append(('web_path_traversal', 'directory traversal attempt'))
     if INJECTION.search(path) or INJECTION.search(decoded):
@@ -135,23 +149,78 @@ DEFAULT_LOGS = (
 )
 
 
-def ingest_scan(engine, paths, seen):
-    """Feed new web signals into a causal engine. Returns how many were ingested.
+def new_signals(paths, seen):
+    """Return findings not yet in ``seen``, and add them to ``seen``.
 
-    ``seen`` is a set the caller keeps between runs. A (type, IP, path) that
-    was already reported is not reported again, so a probe that repeats on
-    every scan produces one alert, not one per scan.
+    A (type, IP, path) reported once is not reported again, so a probe that
+    repeats on every scan produces one finding, not one per scan.
     """
-    added = 0
+    fresh = []
     for path in paths:
         for sig in scan(path):
             key = (sig['type'], sig['ip'], sig['path'])
             if key in seen:
                 continue
             seen.add(key)
-            engine.ingest(sig['type'], describe(sig))
-            added += 1
-    return added
+            fresh.append(sig)
+    return fresh
+
+
+def ingest_scan(engine, paths, seen):
+    """Feed new web signals into a causal engine. Returns how many were ingested."""
+    fresh = new_signals(paths, seen)
+    for sig in fresh:
+        engine.ingest(sig['type'], describe(sig))
+    return len(fresh)
+
+
+def notify_server(title, body):
+    """Headless Linux has no pop-up. The line goes to the system journal (journalctl)."""
+    print(f"<4>SYSWATCH {title}: {body}", flush=True)
+    return True
+
+
+TITLES = {
+    'web_canary_hit': 'decoy file requested',
+    'web_injection_attempt': 'injection attempt on the website',
+    'web_path_traversal': 'path traversal attempt on the website',
+    'web_auth_failures': 'repeated failed logins on the website',
+}
+
+
+def alert_fresh(fresh, notifier=None):
+    """Raise an alert for each high-value finding. Returns how many were raised."""
+    if notifier is None:
+        if sys.platform.startswith('linux'):
+            notifier = notify_server
+        else:
+            from syswatch.desktop.alarm import notify
+            notifier = notify
+    raised = 0
+    for sig in fresh:
+        if sig['type'] not in NOTIFY_TYPES:
+            continue
+        if notifier(TITLES[sig['type']], describe(sig)):
+            raised += 1
+    return raised
+
+
+def run_cli(argv, service_state):
+    """One scan pass: ingest new findings, alert on the important ones, save dedupe state."""
+    import json
+    from syswatch import platform_runtime
+    platform_runtime.prepare_environment(service=service_state)
+    import causal_engine  # type: ignore
+    paths = list(argv) or [p for p in DEFAULT_LOGS if os.path.isfile(p)]
+    state = f"{causal_engine.engine.state}.webseen"
+    seen = load_seen(state)
+    fresh = new_signals(paths, seen)
+    for sig in fresh:
+        causal_engine.engine.ingest(sig['type'], describe(sig))
+    alerts = alert_fresh(fresh)
+    save_seen(state, seen)
+    print(json.dumps({"logs": paths, "new_signals": len(fresh), "alerts": alerts}))
+    return 0
 
 
 def load_seen(path):

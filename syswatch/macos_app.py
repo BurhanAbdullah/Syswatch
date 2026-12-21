@@ -93,19 +93,9 @@ def run_signal(argv: list[str], service_state: bool) -> int:
 
 
 def run_webscan(argv: list[str], service_state: bool) -> int:
-    """Scan web server access logs and report new probes, with their source IPs."""
-    import json
-    from syswatch import platform_runtime
+    """Scan web server access logs and report new findings, with their source IPs."""
     from syswatch.agent import web_access_logs
-    platform_runtime.prepare_environment(service=service_state)
-    import causal_engine  # type: ignore
-    paths = argv or [p for p in web_access_logs.DEFAULT_LOGS if os.path.isfile(p)]
-    state = f"{causal_engine.engine.state}.webseen"
-    seen = web_access_logs.load_seen(state)
-    added = web_access_logs.ingest_scan(causal_engine.engine, paths, seen)
-    web_access_logs.save_seen(state, seen)
-    print(json.dumps({"logs": paths, "new_signals": added}))
-    return 0
+    return web_access_logs.run_cli(argv, service_state)
 
 
 def run_window() -> int:
