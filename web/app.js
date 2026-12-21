@@ -57,6 +57,8 @@ function renderAgent(a){
   renderAlerts();
   renderThreatTypes(a);
   renderTimeline(a);
+  renderStages(chains);
+  renderStream(a);
   renderMatrix();
   notifyNewChains(chains);
 }
@@ -128,6 +130,21 @@ function drawMap(){var pts=Object.keys(GEO).map(function(k){return GEO[k]});var 
   if(!pts.length){ov.style.display='grid';svg.innerHTML='';return}ov.style.display='none';
   svg.innerHTML=pts.map(function(g){var x=((Number(g.lon)+180)/360)*720,y=((90-Number(g.lat))/180)*260;if(!Number.isFinite(x)||!Number.isFinite(y))return '';
     return '<circle class="pt" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4"><animate attributeName="r" values="4;9;4" dur="2s" repeatCount="indefinite"/></circle><text x="'+(x+8).toFixed(1)+'" y="'+(y+3).toFixed(1)+'" fill="var(--mut)" font-size="9">'+escapeText(g.country||'')+'</text>'}).join('')}
+var KILL_CHAIN=['Reconnaissance','Initial access','Execution','Persistence','Privilege escalation','Defense evasion','Command and control','Exfiltration'];
+function renderStages(chains){
+  var box=$('stages');if(!box)return;
+  if(!chains||!chains.length){box.innerHTML=KILL_CHAIN.map(function(s){return '<div class="stg"><div class="sn">'+escapeText(s)+'</div><div class="sc">0</div></div>'}).join('');return}
+  box.innerHTML=KILL_CHAIN.map(function(s){
+    var key=s.toLowerCase();var n=chains.filter(function(c){return String(c.stage||'').toLowerCase().indexOf(key.split(' ')[0])>=0}).length;
+    return '<div class="stg'+(n?' lit':'')+'"><div class="sn">'+escapeText(s)+'</div><div class="sc">'+n+'</div></div>'}).join('');
+}
+function renderStream(a){
+  var box=$('stream');if(!box)return;var ev=((a&&a.events)||[]).slice(-12).reverse();
+  if(!ev.length){box.innerHTML='<div class="empty">No security events recorded.</div>';return}
+  box.innerHTML=ev.map(function(e){
+    var sev=String(e.severity||'').toUpperCase();var cls=(sev==='HIGH'||sev==='CRITICAL')?'hi':(sev==='MEDIUM'?'md':'lo');
+    return '<div class="row-ev"><span class="ts">'+new Date((e.ts||0)*1000).toLocaleTimeString()+'</span><span class="sv2 '+cls+'">'+escapeText(sev||'info')+'</span><span class="msg">'+escapeText(e.type||'')+' — '+escapeText(e.detail||'')+'</span></div>'}).join('');
+}
 function renderMetrics(m){STORE.metrics=m;if(!m)return;
   function set(id,v,hot){var b=$(id+'-b');$(id).textContent=pct(v).toFixed(0)+'%';b.querySelector('i').style.width=pct(v)+'%';b.className='bar'+(pct(v)>=hot?' hot':'')}
   set('cpu',m.cpu,85);set('mem',m.memory,88);set('disk',m.disk,90);

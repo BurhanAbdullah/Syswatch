@@ -177,7 +177,36 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
 .toast{position:fixed;bottom:22px;right:22px;background:var(--panel);border:1px solid rgba(34,227,255,.35);color:var(--ink);padding:11px 16px;border-radius:11px;font-size:13px;box-shadow:var(--glow);z-index:40;display:none;max-width:90vw}
 .toast.on{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.tree{font:12.5px/1.8 var(--mono);max-height:520px;overflow:auto}.tree .nd{white-space:nowrap}.tree .nd b{color:var(--cy);font-weight:600}.tree .nd span{color:var(--mut)}.pill.on{color:var(--cy)}</style></head>
+.tree{font:12.5px/1.8 var(--mono);max-height:520px;overflow:auto}.tree .nd{white-space:nowrap}.tree .nd b{color:var(--cy);font-weight:600}.tree .nd span{color:var(--mut)}.pill.on{color:var(--cy)}
+/* Overview sensor tiles: honest placeholders until hardware readers exist. */
+.sensors{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.sens{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2)}
+.sl{font-family:var(--mono);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--cy)}
+.sv{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--mut);margin:6px 0 2px}
+.ss{font-size:11.5px;color:var(--dim)}
+/* HUD upgrade: segmented meters, kill chain strip, live stream. */
+.meter .bar{height:9px;border-radius:3px;background:repeating-linear-gradient(90deg,rgba(120,160,220,.16) 0 6px,transparent 6px 9px)}
+.meter .bar>i{background:repeating-linear-gradient(90deg,var(--cy) 0 6px,transparent 6px 9px);box-shadow:0 0 12px rgba(34,227,255,.45)}
+.meter .bar.hot>i{background:repeating-linear-gradient(90deg,var(--dang) 0 6px,transparent 6px 9px);box-shadow:0 0 12px rgba(255,77,125,.6)}
+.meter .v{font-size:13px;color:var(--cy)}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stg{position:relative;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:rgba(5,10,24,.45);min-width:0}
+.stg .sn{font-family:var(--mono);font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim)}
+.stg .sc{font-family:var(--mono);font-size:20px;font-weight:700;margin-top:4px;color:var(--dim)}
+.stg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--line)}
+.stg.lit{border-color:rgba(255,77,125,.5);background:rgba(255,77,125,.08);box-shadow:0 0 18px rgba(255,77,125,.15)}
+.stg.lit .sn{color:var(--dang)}
+.stg.lit .sc{color:var(--dang);text-shadow:0 0 14px rgba(255,77,125,.6)}
+.stg.lit::after{background:linear-gradient(90deg,transparent,var(--dang),transparent);box-shadow:0 0 10px var(--dang)}
+.stream{font-family:var(--mono);font-size:12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:11px;background:rgba(3,6,16,.7);padding:6px 10px}
+[data-theme=light] .stream{background:#f7f9fd}
+.stream .row-ev{display:grid;grid-template-columns:86px 74px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px dashed rgba(120,160,220,.14);word-break:break-word}
+.stream .row-ev:last-child{border-bottom:0}
+.stream .ts{color:var(--dim)}
+.stream .sv2{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.8px}
+.stream .sv2.hi{color:var(--dang)}.stream .sv2.md{color:var(--warn)}.stream .sv2.lo{color:var(--cy)}
+.stream .msg{color:var(--mut)}
+</style></head>
 <body>
 <div class="app">
   <aside class="side">
@@ -242,6 +271,21 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
             <div class="meter"><span class="l">Disk</span><span class="bar" id="disk-b"><i></i></span><span class="v" id="disk">—</span></div>
           </div>
         </div>
+      </div>
+      <div class="row r-2">
+        <div class="card" style="grid-column:1/-1"><h3>Sensors</h3><p class="cap">Hardware readings. Thermal, battery, GPU and fan readers are not built in this release, so these show no value.</p>
+          <div class="sensors">
+            <div class="sens"><div class="sl">Thermal</div><div class="sv">—</div><div class="ss">reader not built yet</div></div>
+            <div class="sens"><div class="sl">Battery</div><div class="sv">—</div><div class="ss">reader not built yet</div></div>
+            <div class="sens"><div class="sl">GPU</div><div class="sv">—</div><div class="ss">reader not built yet</div></div>
+            <div class="sens"><div class="sl">Fans</div><div class="sv">—</div><div class="ss">reader not built yet</div></div>
+          </div></div>
+      </div>
+      <div class="row r-2">
+        <div class="card" style="grid-column:1/-1"><h3>Kill chain</h3><p class="cap">Where the active chains sit across attack stages. Lit stages are observed on this host.</p><div class="stages" id="stages"><div class="empty">No active attack chains. Monitoring.</div></div></div>
+      </div>
+      <div class="row r-2">
+        <div class="card" style="grid-column:1/-1"><h3>Live stream</h3><p class="cap">Newest security events, as they arrive.</p><div class="stream" id="stream"><div class="empty">Waiting for telemetry</div></div></div>
       </div>
       <div class="row r-2">
         <div class="card"><h3>Active attacks</h3><p class="cap">Correlated chains: what happened, from which IP, and where it resolves. Click a chain for detail.</p><div class="feed" id="chains"><div class="empty">Loading</div></div></div>
