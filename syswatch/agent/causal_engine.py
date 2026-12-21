@@ -43,7 +43,7 @@ STAGE = {'reverse_shell': 'Command & Control', 'persistence': 'Persistence', 'pr
 WEIGHT = {'new_port': .30, 'reverse_shell': .90, 'file_write_tmp': .40, 'cron_change': .60, 'new_suid': .80, 'honeypot_access': .99,
           'outbound_c2': .70, 'mass_file_write': .85, 'high_cpu_alien': .50, 'ssh_failure': .30,
           'web_canary_hit': .90, 'web_injection_attempt': .60, 'web_path_traversal': .60,
-          'web_auth_failures': .50, 'web_probe': .25}
+          'web_auth_failures': .50, 'web_probe': .25, 'web_file_changed': .60}
 CRITICAL_TYPES = ('reverse_shell', 'new_suid', 'honeypot_access', 'mass_file_write', 'web_canary_hit')
 
 SIGNAL_TYPE_RE = re.compile(r'^[a-z0-9_]{1,64}$')
