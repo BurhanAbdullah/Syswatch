@@ -92,6 +92,12 @@ def run_signal(argv: list[str], service_state: bool) -> int:
     return 0
 
 
+def run_webscan(argv: list[str], service_state: bool) -> int:
+    """Scan web server access logs and report new findings, with their source IPs."""
+    from syswatch.agent import web_access_logs
+    return web_access_logs.run_cli(argv, service_state)
+
+
 def run_window() -> int:
     """Dashboard in its own native window (no browser)."""
     from syswatch import platform_runtime
@@ -122,6 +128,8 @@ def main(argv: list[str]) -> int:
         return run_signal(argv[1:], service_state=os.environ.get("SYSWATCH_USER_STATE") != "1")
     if command == "demo":
         return run_signal(["--demo"], service_state=os.environ.get("SYSWATCH_USER_STATE") != "1")
+    if command == "webscan":
+        return run_webscan(argv[1:], service_state=os.environ.get("SYSWATCH_USER_STATE") != "1")
     if command in ("version", "--version"):
         print(f"SYSWATCH {_version()}")
         return 0
