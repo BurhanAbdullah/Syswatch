@@ -151,7 +151,7 @@ def main(argv: list[str]) -> int:
     p_issue.add_argument("--features", default="")
     p_issue.add_argument("--days", type=int, default=365, help="0 means perpetual")
     p_issue.add_argument("--trial", action="store_true",
-                         help="7-day Enterprise trial: all paid features, expires in a week")
+                         help="30-day (one month) Enterprise trial: all paid features")
     p_issue.add_argument("--hosts", type=int, default=1)
     p_issue.add_argument("--out", default="")
     p_issue.set_defaults(func=cmd_issue)
