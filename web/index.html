@@ -106,6 +106,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tile{background:rgba(5,10,24,.55);border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0;transition:border-color .2s,box-shadow .2s}
 .tile:hover{border-color:rgba(34,227,255,.35);box-shadow:0 0 18px rgba(34,227,255,.12)}
+.tile-link{cursor:pointer}.tile-link:hover{border-color:rgba(34,227,255,.55)}.tile-link:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}.tile-link .l::after{content:" ›";color:var(--accent2)}
 .tile .n{font-family:var(--mono);font-size:24px;font-weight:700;text-shadow:0 0 16px currentColor;word-break:break-word}
 .tile .l{font-size:10px;color:var(--mut);margin-top:2px;text-transform:uppercase;letter-spacing:1.2px}
 .meter{display:flex;align-items:center;gap:10px;margin:9px 0}
@@ -261,8 +262,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
         <div class="card">
           <h3>At a glance</h3><p class="cap">What SYSWATCH is seeing right now.</p>
           <div class="tiles">
-            <div class="tile"><div class="n" id="t-threats" style="color:var(--dang)">0</div><div class="l">Active chains</div></div>
-            <div class="tile"><div class="n" id="t-conns" style="color:var(--accent2)">0</div><div class="l">Connections</div></div>
+            <div class="tile tile-link" data-goto="alerts" role="button" tabindex="0" title="View alerts"><div class="n" id="t-threats" style="color:var(--dang)">0</div><div class="l">Active chains</div></div>
+            <div class="tile tile-link" data-goto="network" role="button" tabindex="0" title="View all connections"><div class="n" id="t-conns" style="color:var(--accent2)">0</div><div class="l">Connections</div></div>
             <div class="tile"><div class="n" id="t-anom" style="color:var(--cy)">—</div><div class="l">Anomaly</div></div>
           </div>
           <div style="margin-top:14px">
@@ -385,6 +386,12 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(34,227,255,.05)}
     <!-- SYSTEM -->
     <section class="view" data-view="system">
       <div class="card"><h3>System</h3><p class="cap">Host facts, integrity and edition.</p><div id="sys"></div></div>
+      <div class="card">
+        <h3>Disk cleanup</h3>
+        <p class="cap">Remove stale files from the OS temp folders to free <b>disk</b> space. This does not free RAM, and nothing is deleted until you confirm.</p>
+        <div style="margin:10px 0"><button class="btn" data-act="cleanup-scan">Scan temp files</button></div>
+        <div id="cleanup"></div>
+      </div>
     </section>
   </main>
 </div>

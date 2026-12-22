@@ -168,6 +168,46 @@ async function checkUpdates(){
   }catch(e){UPD={msg:'Could not reach GitHub — open the releases page to check.',cls:'warning',url:'https://github.com/BurhanAbdullah/Syswatch/releases'}}
   renderSys();
 }
+// ---- disk cleanup (preview -> confirm -> delete) ----
+var CLEAN={state:'idle',data:null,msg:''};
+function fmtBytes(n){n=Number(n)||0;var u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return (i?n.toFixed(1):n)+' '+u[i]}
+function renderCleanup(){
+  var el=$('cleanup');if(!el)return;
+  if(CLEAN.state==='scanning'){el.innerHTML='<div class="muted">Scanning temp folders…</div>';return}
+  if(CLEAN.state==='cleaning'){el.innerHTML='<div class="muted">Deleting confirmed files…</div>';return}
+  if(CLEAN.state==='error'){el.innerHTML='<div class="warning">'+escapeText(CLEAN.msg||'Cleanup unavailable.')+'</div>';return}
+  var d=CLEAN.data;if(!d){el.innerHTML='';return}
+  if(CLEAN.state==='done'){
+    el.innerHTML='<div class="ok">Freed '+fmtBytes(d.freed_bytes)+' — deleted '+d.deleted_files+' file(s)'+(d.empty_dirs_removed?(', '+d.empty_dirs_removed+' empty folder(s)'):'')+'.</div>'+
+      (d.failed_count?('<div class="muted" style="margin-top:6px;font-size:11px">'+d.failed_count+' file(s) in use or protected were skipped.</div>'):'')+
+      '<div style="margin-top:10px"><button class="btn ghost" data-act="cleanup-scan">Scan again</button></div>';
+    return}
+  // scanned preview
+  var rows=(d.roots||[]).filter(function(r){return r.files>0}).map(function(r){
+    return '<div class="statusrow"><span>'+escapeText(r.label)+'</span><span>'+r.files+' file(s) · '+fmtBytes(r.bytes)+'</span></div>'}).join('');
+  if(!d.total_files){el.innerHTML='<div class="ok">Nothing to clean — no reclaimable temp files older than '+escapeText(d.min_age_hours)+'h.</div>'+
+    '<div style="margin-top:10px"><button class="btn ghost" data-act="cleanup-scan">Scan again</button></div>';return}
+  el.innerHTML=rows+
+    '<div class="statusrow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span><b>Reclaimable</b></span><span><b>'+d.total_files+' file(s) · '+fmtBytes(d.total_bytes)+'</b></span></div>'+
+    '<div class="muted" style="font-size:11px;margin-top:8px;max-width:70ch">'+escapeText(d.note)+' Only files older than '+escapeText(d.min_age_hours)+'h are included; files in use are skipped. '+(d.truncated?'(Large temp tree — partial scan.) ':'')+'</div>'+
+    '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cleanup-run">Delete '+d.total_files+' file(s) ('+fmtBytes(d.total_bytes)+')</button><button class="btn ghost" data-act="cleanup-scan">Rescan</button></div>';
+}
+async function cleanupScan(){
+  CLEAN={state:'scanning',data:null,msg:''};renderCleanup();
+  try{var r=await api('/api/cleanup/scan');var d=await r.json();
+    if(!d||!d.ok)throw 0;CLEAN={state:'scanned',data:d,msg:''};}
+  catch(e){CLEAN={state:'error',data:null,msg:'Could not scan temp folders.'}}
+  renderCleanup();
+}
+async function cleanupRun(){
+  var d=CLEAN.data;if(!d||!d.total_files)return;
+  if(!window.confirm('Delete '+d.total_files+' temporary file(s) (~'+fmtBytes(d.total_bytes)+')?\n\nThis frees disk space. Files currently in use are skipped. This cannot be undone.'))return;
+  CLEAN={state:'cleaning',data:null,msg:''};renderCleanup();
+  try{var r=await api('/api/cleanup/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})});
+    var res=await r.json();if(!res||!res.ok)throw 0;CLEAN={state:'done',data:res,msg:''};}
+  catch(e){CLEAN={state:'error',data:null,msg:'Cleanup failed or was not confirmed.'}}
+  renderCleanup();
+}
 function renderSys(){var m=STORE.metrics||{},integ=STORE.integ||{},lic=STORE.lic||{};var fw=m.firewall||{};
   var updrow=UPD.msg?('<div class="statusrow"><span></span><span class="'+UPD.cls+'">'+escapeText(UPD.msg)+(UPD.url?(' · <a href="'+UPD.url+'" target="_blank" rel="noopener">Download</a>'):'')+'</span></div>'):'';
   $('sys').innerHTML=status('Host',dash(m.hostname))+status('Platform',dash(m.platform))+status('Kernel',dash(m.kernel))+
@@ -255,6 +295,9 @@ function show(v){
 }
 document.querySelectorAll('[data-nav]').forEach(function(n){n.addEventListener('click',function(){show(n.getAttribute('data-nav'))})});
 document.addEventListener('click',function(e){if(e.target.closest('[data-act="check-updates"]'))checkUpdates()});
+document.addEventListener('click',function(e){if(e.target.closest('[data-act="cleanup-scan"]'))cleanupScan();else if(e.target.closest('[data-act="cleanup-run"]'))cleanupRun()});
+document.addEventListener('click',function(e){var g=e.target.closest('[data-goto]');if(g)show(g.getAttribute('data-goto'))});
+document.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var g=e.target.closest&&e.target.closest('[data-goto]');if(g){e.preventDefault();show(g.getAttribute('data-goto'))}});
 
 // ---- command palette ----
 var ACTIONS=[].concat(Object.keys(VIEWS).map(function(v){return{label:'Go to '+VIEWS[v],hint:'view',run:function(){show(v)}}}),[
