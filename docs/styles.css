@@ -218,8 +218,8 @@ footer{margin-top:110px;border-top:1px solid var(--line);background:rgba(5,8,19,
 }
 @media(max-width:560px){
   .wrap{padding:0 18px}
-  .nav .wrap{flex-direction:column;align-items:stretch;padding-top:12px;padding-bottom:12px;gap:10px}
-  .links{justify-content:flex-start;gap:2px;font-size:13px}
+  .nav{flex-direction:column;align-items:stretch;min-height:0;padding-top:12px;padding-bottom:12px;gap:10px}
+  .links{width:100%;justify-content:flex-start;gap:2px;row-gap:6px;font-size:13px;flex-wrap:wrap}
   .links a{padding:6px 9px}
   .hero{padding-top:44px}
   .section{padding:72px 18px 0}
