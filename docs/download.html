@@ -24,7 +24,29 @@
     </article>
   </div>
 
-  <p class="note" id="dl-note">These are preview builds. They are not code-signed yet, so Windows and macOS will show an unverified publisher warning. Check the SHA-256 checksum before you install. On Windows, right-click the installer, open Properties, tick Unblock, then run it as administrator.</p>
+  <p class="note" id="dl-note">These are preview builds. They are not code-signed yet, so Windows and macOS will show an unverified-publisher warning. That is expected for a new open-source project — the steps below show how to run it safely, and you can verify the SHA-256 checksum against the release page first.</p>
+
+  <div class="install-steps">
+    <article class="istep">
+      <div class="dl-os">Windows · 10 and 11</div>
+      <ol>
+        <li>Download <code>SYSWATCH-Setup-x64.exe</code> with the button above.</li>
+        <li>If you want to verify it, compare its SHA-256 to the value in <code>SHA256SUMS.txt</code> on the release page.</li>
+        <li>Double-click it. When Windows SmartScreen appears, click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>Approve the administrator prompt. The service installs and a Start Menu shortcut opens the dashboard.</li>
+        <li>The dashboard opens at <code>http://127.0.0.1:8080</code> on this machine only.</li>
+      </ol>
+    </article>
+    <article class="istep">
+      <div class="dl-os">macOS · Apple Silicon</div>
+      <ol>
+        <li>Download the <code>.pkg</code> with the button above.</li>
+        <li>If the installer is blocked, open <b>System Settings → Privacy &amp; Security</b> and choose <b>Open Anyway</b>.</li>
+        <li>Run the installer. It sets up a dedicated <code>_syswatch</code> account under launchd.</li>
+        <li>Open <code>http://127.0.0.1:8080</code> in your browser.</li>
+      </ol>
+    </article>
+  </div>
 
   <div class="actions dl-links">
     <a class="btn" href="documentation.html">Install and use guide</a>
@@ -43,6 +65,11 @@
 .dl-os{font:600 12px ui-monospace,Consolas,monospace;letter-spacing:2px;color:var(--sw-cy)}
 .dl-links{margin-top:22px}
 .dl-linux{margin-top:14px}
+.install-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:20px}
+.istep{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:rgba(255,255,255,.02)}
+.istep ol{margin:12px 0 0;padding-left:20px}
+.istep li{margin:7px 0;line-height:1.55}
+.istep .dl-os{margin-bottom:4px}
 </style>
 <script>
 // Fill the two platform buttons from the newest published release. If the
