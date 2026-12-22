@@ -9,6 +9,9 @@
   --text:#e7f3f6;--muted:#7694a0;
   --good:#39df8b;--warn:#ffca5c;--bad:#ff5b7a;
   --accent:#3bd7ff;--accent2:#a88bff;--glow:#3bd7ff55;
+  --sans:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Roboto Mono",monospace;
+  --r:14px;
 }
 html[data-theme="neon"]{--bg:#070410;--bg2:#2a0f3d;--grid:#180a28;--panel-a:#140a24e6;--panel-b:#0b0618e6;--line:#34204e;--line2:#1d1230;--text:#f3e9ff;--muted:#9f87bd;--accent:#d06bff;--accent2:#5be6ff;--glow:#d06bff55;}
 html[data-theme="matrix"]{--bg:#030806;--bg2:#06220f;--grid:#07160d;--panel-a:#06140bdd;--panel-b:#030b07dd;--line:#123a22;--line2:#0b241544;--text:#c9ffd9;--muted:#5f9873;--good:#49ff9b;--accent:#28ff82;--accent2:#9cff5e;--glow:#28ff8255;}
@@ -17,7 +20,8 @@ html[data-theme="light"]{--bg:#eef3f7;--bg2:#d4e4f0;--grid:#d8e2ea;--panel-a:#ff
 
 *{box-sizing:border-box}
 html,body{min-height:100%}
-body{margin:0;color:var(--text);font:12px/1.5 ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;background:var(--bg);overflow-x:hidden}
+body{margin:0;color:var(--text);font:13px/1.55 var(--sans);background:var(--bg);overflow-x:hidden;-webkit-font-smoothing:antialiased;letter-spacing:.1px}
+.value,.score,.hostname,#ports td,.eventtime,.step .t,.ind .v,.unit,.bar+*,.mini b,.badge{font-family:var(--mono)}
 /* animated futuristic backdrop */
 .bg{position:fixed;inset:0;z-index:-2;background:
   radial-gradient(900px 500px at 82% -8%,var(--bg2) 0,transparent 60%),
@@ -41,19 +45,20 @@ header{height:54px;border-bottom:1px solid var(--line);display:flex;align-items:
 select#themesel{background:var(--panel-b);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
 select#themesel:hover{border-color:var(--accent)}
 
-main{max-width:1760px;margin:auto;padding:14px}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:9px;align-items:start}
-.card{background:linear-gradient(150deg,var(--panel-a),var(--panel-b));border:1px solid var(--line);border-radius:11px;padding:12px 13px;position:relative;overflow:hidden;box-shadow:0 12px 32px #0005;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
-.card::before{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.55}
+main{max-width:1760px;margin:auto;padding:18px 20px 32px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}
+.card{background:linear-gradient(162deg,var(--panel-a),var(--panel-b));border:1px solid var(--line);border-radius:var(--r);padding:14px 15px;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px #00000055;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.card::before{content:"";position:absolute;left:0;top:0;height:3px;width:46px;border-radius:0 0 4px 0;background:linear-gradient(90deg,var(--accent),transparent);opacity:.9}
 .card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 22px 60px #0007,0 0 0 1px var(--glow)}
 .card{min-width:0}
 .hero{grid-column:span 8}.posture{grid-column:span 4}.metric{grid-column:span 3}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:1/-1}
 h2{font-size:18px;margin:3px 0 7px}
-h3{margin:0 0 8px;font-size:9.5px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+h3{margin:0 0 10px;font-size:10px;font-weight:600;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
 .sub{color:var(--muted);line-height:1.5;font-size:11px}
-.hostname{font-size:20px;font-weight:800;letter-spacing:.5px}
-.hostmeta{display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;color:var(--muted)}
-.hostmeta b{color:var(--text)}
+.hostname{font-size:21px;font-weight:700;letter-spacing:.3px}
+.hostmeta{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px;color:var(--muted)}
+.hostmeta span{background:color-mix(in srgb,var(--panel-b) 70%,transparent);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;font-size:9px;letter-spacing:1px;display:flex;flex-direction:column;gap:4px;min-width:82px}
+.hostmeta b{color:var(--text);font-size:15px;font-weight:700;letter-spacing:0}
 .score{font-size:37px;font-weight:900;line-height:1;text-shadow:0 0 22px currentColor}
 .score.good{color:var(--good)}.score.warn{color:var(--warn)}.score.bad{color:var(--bad)}
 .statusrow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line2)}
@@ -63,9 +68,10 @@ h3{margin:0 0 8px;font-size:9.5px;letter-spacing:2px;color:var(--muted);text-tra
 .bar{height:6px;background:var(--line2);margin-top:10px;border-radius:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .5s ease;box-shadow:0 0 12px var(--glow)}
 .mini{color:var(--muted);margin-top:7px;font-size:11px}
-.chart{height:72px;width:100%;display:block;overflow:hidden}
-.chart polyline{fill:none;stroke:var(--accent);stroke-width:2.2;filter:drop-shadow(0 0 6px var(--glow));stroke-linejoin:round;stroke-linecap:round}
-.chart .gridline{stroke:var(--line2);stroke-width:1}
+.chart{height:76px;width:100%;display:block;overflow:hidden;margin-top:4px}
+.chart polyline{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 5px var(--glow));stroke-linejoin:round;stroke-linecap:round}
+.chart .area{stroke:none}
+.chart .gridline{stroke:var(--line2);stroke-width:1;stroke-dasharray:2 4;opacity:.7}
 .network{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
 .netitem{padding:11px;background:var(--panel-b);border:1px solid var(--line2);border-radius:9px}
 .netitem b{display:block;margin-bottom:5px}
@@ -86,6 +92,7 @@ th{color:var(--muted);font-size:9px;letter-spacing:1px}
 td,th,.event,.netitem,.statusrow span,.chain,.mini,.hostmeta,.step .d,.step .t,.alertbar .msg,.alertbar .act,.ind,.ind .v,.ind .a{overflow-wrap:anywhere;word-break:break-word;min-width:0}
 /* incident banner */
 .alertbar{display:flex;align-items:center;gap:14px;margin:0 0 10px;padding:12px 15px;border-radius:12px;border:1px solid var(--bad);background:linear-gradient(100deg,color-mix(in srgb,var(--bad) 20%,var(--panel-b)),var(--panel-b));box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 28%,transparent),0 12px 34px #0006}
+.alertbar[hidden]{display:none!important}
 .alertbar.crit{animation:alarm 1.5s ease-in-out infinite}
 @keyframes alarm{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 28%,transparent),0 0 18px color-mix(in srgb,var(--bad) 18%,transparent)}50%{box-shadow:0 0 0 1px var(--bad),0 0 38px color-mix(in srgb,var(--bad) 50%,transparent)}}
 .alertbar .sev{font-weight:900;font-size:20px;color:var(--bad);text-shadow:0 0 16px var(--bad);letter-spacing:1px;white-space:nowrap}
@@ -116,7 +123,7 @@ td,th,.event,.netitem,.statusrow span,.chain,.mini,.hostmeta,.step .d,.step .t,.
 <section class="card metric"><h3>MEMORY</h3><div class="value" id="mem">—</div><div class="bar"><i id="memb"></i></div><div class="mini">available RAM / swap via host</div><svg class="chart" id="memchart" viewBox="0 0 400 105"></svg></section>
 <section class="card metric"><h3>DISK</h3><div class="value" id="disk">—</div><div class="bar"><i id="diskb"></i></div><div class="mini" id="diskfree">— free</div><svg class="chart" id="diskchart" viewBox="0 0 400 105"></svg></section>
 <section class="card metric"><h3>THREAT INTELLIGENCE</h3><div class="value" id="risk">UNKNOWN</div><div class="mini" id="score">score — · confidence —</div><div style="margin-top:16px" class="badge">CAUSAL ENGINE</div></section>
-<section class="card wide"><h3>RESOURCE TELEMETRY · LAST 60 SAMPLES</h3><div class="sub">Live local telemetry. Samples are maintained in the browser for the current session.</div><svg class="chart" id="loadchart" viewBox="0 0 800 150" style="height:104px"></svg></section>
+<section class="card wide"><h3>RESOURCE TELEMETRY · LAST 60 SAMPLES</h3><div class="sub">Live local telemetry. Samples are maintained in the browser for the current session.</div><svg class="chart" id="loadchart" viewBox="0 0 800 150" style="height:150px"></svg></section>
 <section class="card side"><h3>PREDICTION ENGINE</h3><div class="value" id="prediction-status">—</div><div class="mini" id="prediction-meta">Local bounded forecast · no security verdict · no actions</div><div id="prediction" style="margin-top:10px"><div class="empty">Waiting for prediction telemetry…</div></div></section>
 <section class="card side"><h3>NETWORK SECURITY</h3><div class="network" id="network"><div class="empty">Collecting interfaces…</div></div></section>
 <section class="card wide"><h3>ATTACK STORY · WHAT HAPPENED, IN ORDER</h3><div id="chains" class="empty">No active chains.</div><div id="story"></div></section>
@@ -134,7 +141,7 @@ function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{l
 const $=id=>document.getElementById(id);const history={cpu:[],mem:[],disk:[],load:[]};
 function pct(id,bar,v){$(id).textContent=v+'%';$(bar).style.width=Math.max(0,Math.min(100,v))+'%'}
 function push(a,k,v){a[k].push(v);if(a[k].length>60)a[k].shift()}
-function svg(id,values,max=100){const el=$(id);if(!values.length){el.innerHTML='';return}const w=800,h=150,p=6;let pts=values.map((v,i)=>`${p+i*(w-2*p)/Math.max(1,values.length-1)},${h-p-(Math.max(0,Math.min(max,v))/max)*(h-2*p)}`).join(' ');let lines=[25,50,75].map(x=>`<line class="gridline" x1="0" x2="800" y1="${h-x*(h/100)}" y2="${h-x*(h/100)}"/>`).join('');el.innerHTML=lines+`<polyline points="${pts}"/>`}
+function svg(id,values,max=100){const el=$(id);const vb=(el.getAttribute('viewBox')||'0 0 300 80').split(/\s+/).map(Number);const w=vb[2]||300,h=vb[3]||80,p=4;if(values.length<2){el.innerHTML='';return}const n=values.length,m=max||1;const X=i=>(p+i*(w-2*p)/(n-1));const Y=v=>(h-p-(Math.max(0,Math.min(m,v))/m)*(h-2*p));const line=values.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');const area=`${p.toFixed(1)},${(h-p).toFixed(1)} ${line} ${X(n-1).toFixed(1)},${(h-p).toFixed(1)}`;const grid=[25,50,75].map(x=>{const y=(h-p-(x/100)*(h-2*p)).toFixed(1);return `<line class="gridline" x1="0" x2="${w}" y1="${y}" y2="${y}"/>`}).join('');const gid=id+'_g';el.innerHTML=`<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.26"/><stop offset=".55" style="stop-color:var(--accent);stop-opacity:.07"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>${grid}<polygon class="area" points="${area}" fill="url(#${gid})"/><polyline points="${line}"/>`}
 function status(label,value,kind){return `<div class="statusrow"><span>${escapeText(label)}</span><span class="${escapeText(kind||'muted')}">${escapeText(value)}</span></div>`}
 function uptime(s){let d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return `${d}d ${h}h ${m}m`}
 function posture(m,a){let n=0,total=0;function add(ok){total++;if(ok)n++}add(m.firewall.status==='ACTIVE'||m.firewall.status==='CONFIGURED');if(m.wifi.available)add(m.wifi.status==='GOOD');add(m.ssh.status!=='REVIEW');add((a.chains||[]).length===0);return total?Math.round(n/total*100):0}
@@ -152,7 +159,7 @@ const seen={},order=[];for(let i=evs.length-1;i>=0;i--){const e=evs[i];const inf
 $('indicators').innerHTML=order.slice(0,6).map(k=>`<div class="ind"><div class="ic">${seen[k].icon}</div><div><div class="k">${escapeText(k)}</div><div class="v">${escapeText(seen[k].val)}</div><div class="a">${escapeText(ACT[k]||'Investigate this indicator.')}</div></div></div>`).join('')||'<div class="empty">No active indicators — host looks clean.</div>';}
 async function refresh(){try{const m=await api('/api/metrics').then(r=>r.json());const a=await api('/api/agent').then(r=>r.json());
 $('hostname').textContent=m.hostname||'unknown';$('platform').textContent=m.platform||'unknown';$('uptime').textContent=uptime(m.uptime_seconds||0);$('load').textContent=(m.load?.['1m']??0)+' / '+(m.load?.['5m']??0);$('ifaces').textContent=(m.interfaces||[]).length;$('portcount').textContent=(m.ports||[]).length;
-pct('cpu','cpub',m.cpu);pct('mem','memb',m.memory);pct('disk','diskb',m.disk);$('diskfree').textContent=(m.disk_free_gb??0)+' GB free';push(history,'cpu',m.cpu);push(history,'mem',m.memory);push(history,'disk',m.disk);push(history,'load',m.load?.['1m']??0);svg('cpuchart',history.cpu);svg('memchart',history.mem);svg('diskchart',history.disk);svg('loadchart',history.load,Math.max(2,...history.load,1));
+pct('cpu','cpub',m.cpu);pct('mem','memb',m.memory);pct('disk','diskb',m.disk);$('diskfree').textContent=(m.disk_free_gb??0)+' GB free';if(!history.cpu.length){const L1=m.load?.['1m']??0;for(let i=0;i<10;i++){history.cpu.push(m.cpu);history.mem.push(m.memory);history.disk.push(m.disk);history.load.push(L1)}}push(history,'cpu',m.cpu);push(history,'mem',m.memory);push(history,'disk',m.disk);push(history,'load',m.load?.['1m']??0);svg('cpuchart',history.cpu);svg('memchart',history.mem);svg('diskchart',history.disk);svg('loadchart',history.load,Math.max(2,...history.load,1));
 const p=posture(m,a);$('posture').textContent=p+' / 100';$('posture').className='score '+(p>=80?'good':p>=60?'warn':'bad');$('risk').textContent=a.level||'UNKNOWN';$('risk').className='value '+((a.level||'').toLowerCase()==='critical'||(a.level||'').toLowerCase()==='high'?'danger':(a.level||'').toLowerCase()==='medium'?'warning':'ok');$('score').textContent='score '+(a.score??0)+' · confidence '+Math.round((a.confidence||0)*100)+'%';
 $('health').innerHTML=status('Firewall',m.firewall.status,m.firewall.status==='ACTIVE'||m.firewall.status==='CONFIGURED'?'ok':'warning')+status('Wi-Fi',m.wifi.available?m.wifi.status:'NOT PRESENT',m.wifi.status==='GOOD'?'ok':m.wifi.status==='OPEN'?'danger':'warning')+status('SSH',m.ssh.status,m.ssh.status==='OK'?'ok':'warning');
 $('controls').innerHTML=status('Firewall',m.firewall.backend+' · '+m.firewall.status,m.firewall.status==='ACTIVE'||m.firewall.status==='CONFIGURED'?'ok':'warning')+status('Wi-Fi',m.wifi.available?(m.wifi.security||'UNKNOWN'):'not present',m.wifi.status==='GOOD'?'ok':m.wifi.status==='OPEN'?'danger':'warning')+status('SSH',m.ssh.available?m.ssh.status:'not present',m.ssh.status==='OK'?'ok':'warning');
