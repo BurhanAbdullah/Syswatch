@@ -48,6 +48,28 @@
     </article>
   </div>
 
+  <section class="verify">
+    <h2>Verify your download is authentic</h2>
+    <p class="muted">The installers aren't code-signed yet, but you can confirm a download is the real, untampered file. Every release ships a <code>SHA256SUMS.txt</code>, and each build also carries a GitHub provenance attestation that proves it was produced by this repository's CI.</p>
+    <div class="verify-grid">
+      <div>
+        <h3>Check the checksum</h3>
+        <p class="muted">Windows (PowerShell):</p>
+        <pre><code>Get-FileHash .\SYSWATCH-Setup-x64.exe -Algorithm SHA256</code></pre>
+        <p class="muted">macOS / Linux:</p>
+        <pre><code>shasum -a 256 SYSWATCH-macOS-arm64.pkg</code></pre>
+        <p class="muted">Compare the result to the matching line in <code>SHA256SUMS.txt</code> on the release page.</p>
+      </div>
+      <div>
+        <h3>Verify the build provenance</h3>
+        <p class="muted">With the <a href="https://cli.github.com/" rel="noopener">GitHub CLI</a> installed:</p>
+        <pre><code>gh attestation verify SYSWATCH-Setup-x64.exe \
+  --repo BurhanAbdullah/Syswatch</code></pre>
+        <p class="muted">A pass means the exact file was built by this repository's workflow — no publisher certificate required.</p>
+      </div>
+    </div>
+  </section>
+
   <div class="actions dl-links">
     <a class="btn" href="documentation.html">Install and use guide</a>
     <a class="btn" href="https://github.com/BurhanAbdullah/Syswatch/releases">All releases and checksums</a>
@@ -70,6 +92,10 @@
 .istep ol{margin:12px 0 0;padding-left:20px}
 .istep li{margin:7px 0;line-height:1.55}
 .istep .dl-os{margin-bottom:4px}
+.verify{margin-top:28px;border-top:1px solid var(--line);padding-top:22px}
+.verify-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin-top:12px}
+.verify pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}
+.verify h3{margin:0 0 6px;font-size:17px}
 </style>
 <script>
 // Fill the two platform buttons from the newest published release. If the
