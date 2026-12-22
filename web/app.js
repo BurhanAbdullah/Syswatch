@@ -300,7 +300,7 @@ $('pause').addEventListener('click',togglePause);
 
 // ---- scan ----
 async function runScan(){$('scan').textContent='Running local scan';
-  try{var x=await api('/api/scan',{method:'POST'}).then(function(z){return z.json()});var msg=x.ok?'Scan completed.':'Scan: '+(x.error||('exit '+x.exit_code));$('scan').textContent=msg;toast(msg)}
+  try{var x=await api('/api/scan',{method:'POST'}).then(function(z){return z.json()});var msg=x.summary||(x.ok?'Scan completed.':'Scan: '+(x.error||('exit '+x.exit_code)));$('scan').textContent=msg;toast(msg)}
   catch(e){$('scan').textContent='Scan failed.';toast('Scan failed')}
   refresh()}
 $('scan-btn').addEventListener('click',runScan);

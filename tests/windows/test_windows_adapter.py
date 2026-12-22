@@ -54,7 +54,9 @@ def test_platform_runtime_replaces_linux_collectors(monkeypatch, tmp_path):
                                  __file__=server.__file__)
     platform_runtime.configure(fake, "windows")
     assert fake.metrics is win.metrics
-    assert fake.run_scan()["status"] == "UNAVAILABLE" and fake.run_scan()["actions_taken"] is False
+    # Windows/macOS now use the native cross-platform posture scan, not a stub.
+    from syswatch import scan as _scan
+    assert fake.run_scan is _scan.run_scan
 
 
 @on_windows
