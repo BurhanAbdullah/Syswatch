@@ -150,12 +150,34 @@ function renderMetrics(m){STORE.metrics=m;if(!m)return;
   set('cpu',m.cpu,85);set('mem',m.memory,88);set('disk',m.disk,90);
   $('hostname').textContent=m.hostname||'host';$('platform').textContent=m.platform||'—';
 }
+var UPD={msg:'',cls:'muted',url:''};
+function cmpVer(a,b){a=(a||'').split('.').map(Number);b=(b||'').split('.').map(Number);for(var i=0;i<3;i++){if((a[i]||0)>(b[i]||0))return 1;if((a[i]||0)<(b[i]||0))return -1;}return 0}
+async function checkUpdates(){
+  UPD={msg:'Checking GitHub…',cls:'muted',url:''};renderSys();
+  try{
+    var r=await fetch('https://api.github.com/repos/BurhanAbdullah/Syswatch/releases?per_page=10',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+    if(!r.ok)throw 0;
+    var list=await r.json();var d=Array.isArray(list)?list.filter(function(x){return x&&!x.draft})[0]:null;
+    if(!d)throw 0;
+    var lm=(d.tag_name||'').match(/\d+\.\d+\.\d+/);var latest=lm?lm[0]:'';
+    var cm=(STORE.version||'').match(/\d+\.\d+\.\d+/);var cur=cm?cm[0]:'';
+    var url=(typeof d.html_url==='string'&&d.html_url.indexOf('https://github.com/BurhanAbdullah/Syswatch/')===0)?d.html_url:'https://github.com/BurhanAbdullah/Syswatch/releases';
+    if(cur&&latest&&cmpVer(latest,cur)>0)UPD={msg:'Update available: v'+latest+' (you have v'+cur+')',cls:'warning',url:url};
+    else if(cur&&latest)UPD={msg:'You are on the latest (v'+cur+')',cls:'ok',url:''};
+    else UPD={msg:'Latest release: v'+(latest||'?'),cls:'muted',url:url};
+  }catch(e){UPD={msg:'Could not reach GitHub — open the releases page to check.',cls:'warning',url:'https://github.com/BurhanAbdullah/Syswatch/releases'}}
+  renderSys();
+}
 function renderSys(){var m=STORE.metrics||{},integ=STORE.integ||{},lic=STORE.lic||{};var fw=m.firewall||{};
+  var updrow=UPD.msg?('<div class="statusrow"><span></span><span class="'+UPD.cls+'">'+escapeText(UPD.msg)+(UPD.url?(' · <a href="'+UPD.url+'" target="_blank" rel="noopener">Download</a>'):'')+'</span></div>'):'';
   $('sys').innerHTML=status('Host',dash(m.hostname))+status('Platform',dash(m.platform))+status('Kernel',dash(m.kernel))+
     status('Firewall',((fw.backend||'')+' '+(fw.status||'')).trim()||'—')+status('Open ports',dash(m.ports))+
     status('Processes',dash(m.processes))+status('Uptime seconds',dash(m.uptime_seconds))+
     status('Integrity',dash(integ.status),integ.status==='ok'?'ok':integ.status==='tampered'||integ.status==='error'?'danger':'muted')+
-    status('Edition',dash(lic.edition||'free'))+status('License valid',lic.valid?'yes':'no',lic.valid?'ok':'muted')}
+    status('Edition',dash(lic.edition||'free'))+status('License valid',lic.valid?'yes':'no',lic.valid?'ok':'muted')+
+    status('Version',dash(STORE.version))+
+    '<div class="statusrow"><span>Updates</span><span><button class="btn ghost" data-act="check-updates" style="padding:4px 11px;font-size:12px">Check for updates</button></span></div>'+updrow+
+    '<div class="statusrow"><span></span><span class="muted" style="font-size:11px;max-width:60ch">Manual only — the agent never checks automatically; this asks GitHub from your browser when you click.</span></div>'}
 function renderAnomaly(a){STORE.anom=a;if(!a)return;$('t-anom').textContent=a.status==='OK'?(a.level||'normal').toLowerCase():'learning'}
 function renderActions(a,integ,lic,net,anom){var out=[];var chains=(a&&a.chains)||[];
   if(chains.length)out.push(['var(--dang)','Review active attacks','An attack chain is correlated on this host. Open Alerts and Network.']);
@@ -232,6 +254,7 @@ function show(v){
   $('view-title').textContent=VIEWS[v];closeDrawer();
 }
 document.querySelectorAll('[data-nav]').forEach(function(n){n.addEventListener('click',function(){show(n.getAttribute('data-nav'))})});
+document.addEventListener('click',function(e){if(e.target.closest('[data-act="check-updates"]'))checkUpdates()});
 
 // ---- command palette ----
 var ACTIONS=[].concat(Object.keys(VIEWS).map(function(v){return{label:'Go to '+VIEWS[v],hint:'view',run:function(){show(v)}}}),[
@@ -366,9 +389,10 @@ document.addEventListener('keydown',function(e){
 async function refresh(){
   try{
     var r=await Promise.all([j('/api/agent'),j('/api/network-intelligence'),j('/api/metrics'),j('/api/anomaly'),j('/api/integrity'),j('/api/license'),
-      j('/api/processes'),j('/api/filesystem-behavior'),j('/api/prediction'),j('/api/policy-evidence'),j('/api/baseline'),j('/api/crypto')]);
+      j('/api/processes'),j('/api/filesystem-behavior'),j('/api/prediction'),j('/api/policy-evidence'),j('/api/baseline'),j('/api/crypto'),j('/api/version')]);
     var a=r[0],net=r[1],m=r[2],anom=r[3],integ=r[4],lic=r[5];
     STORE.net=net;STORE.integ=integ;STORE.lic=lic;STORE.procs=(r[6]&&r[6].processes)||[];STORE.fb=r[7];STORE.pred=r[8];STORE.pe=r[9];STORE.base=r[10];STORE.crypto=r[11];
+    if(r[12]&&r[12].version)STORE.version=r[12].version;
     $('n-procs').textContent=STORE.procs.length;
     renderConns(net);renderAgent(a);renderMetrics(m);renderAnomaly(anom);renderActions(a,integ,lic,net,anom);renderBadges(integ,lic);
     renderProcs();renderTree();renderFiles();renderIntel();renderSys();

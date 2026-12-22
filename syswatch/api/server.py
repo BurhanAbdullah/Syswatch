@@ -6,6 +6,31 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / 'web'
+
+
+def app_version():
+    """Resolve the running build's version from the bundled VERSION file.
+
+    Installed builds ship a VERSION file written at build time; a source
+    checkout has none, so it reports a development build. Read-only.
+    """
+    candidates = []
+    env_file = os.environ.get('SYSWATCH_VERSION_FILE')
+    if env_file:
+        candidates.append(Path(env_file))
+    meipass = getattr(sys, '_MEIPASS', None)
+    if meipass:
+        candidates.append(Path(meipass) / 'VERSION')
+    candidates.append(ROOT / 'VERSION')
+    for path in candidates:
+        try:
+            text = path.read_text(encoding='utf-8').strip()
+            if text:
+                return text
+        except OSError:
+            continue
+    env_version = os.environ.get('SYSWATCH_VERSION')
+    return env_version.strip() if env_version else 'development build'
 AGENT = ROOT / 'syswatch' / 'agent'
 sys.path.insert(0, str(AGENT))
 try:
@@ -435,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-        self.send_header('Content-Security-Policy', "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Content-Security-Policy', "default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
 
@@ -512,6 +537,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.deny_unauthorized()
         if path == '/api/health':
             return self.send_json({'ok': True, 'service': 'syswatch', 'agent': 'online'})
+        if path == '/api/version':
+            return self.send_json({'version': app_version(), 'repo': 'BurhanAbdullah/Syswatch',
+                                   'releases_url': 'https://github.com/BurhanAbdullah/Syswatch/releases'})
         if path == '/api/metrics':
             return self.send_json(metrics())
         if path == '/api/network-intelligence':
