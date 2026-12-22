@@ -78,7 +78,12 @@ def configure(server, platform_name: str | None = None) -> str:
         server.network_intelligence = _unavailable(f"{name}_network_adapter_unavailable")
         server.filesystem_behavior = _unavailable(f"{name}_filesystem_adapter_unavailable")
 
-    # The legacy Linux shell scan engine has no Windows/macOS equivalent.
-    server.run_scan = lambda: {"ok": False, "status": "UNAVAILABLE", "error": f"scan engine is Linux-only ({name})",
-                               "actions_taken": False}
+    # The legacy Linux shell scan engine has no Windows/macOS equivalent, so
+    # Windows and macOS use the native cross-platform posture scan instead.
+    try:
+        from syswatch import scan as _scan
+        server.run_scan = _scan.run_scan
+    except Exception:
+        server.run_scan = lambda: {"ok": False, "status": "UNAVAILABLE",
+                                   "error": f"scan unavailable ({name})", "actions_taken": False}
     return name

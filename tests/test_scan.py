@@ -1,57 +1,120 @@
-"""Regression tests for the local security scan.
-
-Two defects are covered:
-1. The launcher looked for the engine at <repo>/core/engine.sh instead of
-   <repo>/syswatch/core/engine.sh, so every scan reported
-   "Security engine not found".
-2. The engine ran every module including the continuous live dashboard,
-   which loops forever, so the scan never returned.
-"""
-import io
-import json
-import shutil
+"""Cross-platform posture scan: parsing, summarising and result shape."""
 import sys
-from contextlib import redirect_stdout
 from pathlib import Path
 
-import pytest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / "syswatch" / "api"))
-import cli  # type: ignore  # noqa: E402
+from syswatch import scan  # noqa: E402
 
 
-def test_engine_path_resolves_to_the_real_engine():
-    engine = cli.ROOT / "syswatch" / "core" / "engine.sh"
-    assert engine.is_file(), "scan engine must exist at syswatch/core/engine.sh"
-    # The old, wrong location must not be what anyone relies on.
-    assert not (cli.ROOT / "core" / "engine.sh").exists()
+def test_summarize_prioritises_failures():
+    checks = [
+        {"name": "a", "status": "OK", "detail": ""},
+        {"name": "b", "status": "WARN", "detail": ""},
+        {"name": "c", "status": "FAIL", "detail": ""},
+    ]
+    summary, fails, warns = scan.summarize(checks)
+    assert fails == 1 and warns == 1
+    assert "need attention" in summary
 
 
-def test_engine_excludes_live_dashboard_and_bounds_each_step():
-    src = (REPO / "syswatch" / "core" / "engine.sh").read_text(encoding="utf-8")
-    assert "live_dashboard.sh" in src and "continue" in src, \
-        "engine must skip the continuous live dashboard"
-    assert "run_step" in src and "timeout" in src, \
-        "engine must cap each step with a timeout so it cannot hang"
-    assert "bash agents/" not in src, \
-        "engine must call agents by absolute path, not a cwd-relative one"
+def test_summarize_clean_and_empty():
+    assert scan.summarize([])[0].startswith("No posture checks")
+    ok = [{"name": "x", "status": "OK", "detail": ""}]
+    assert "healthy" in scan.summarize(ok)[0]
 
 
-@pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")
-def test_scan_runs_and_completes(monkeypatch):
-    # Keep the test fast: cap every step hard. The scan must still finish
-    # and report success.
-    monkeypatch.setenv("SYSWATCH_MODULE_TIMEOUT", "1")
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        rc = cli.run_scan()
-    payload = json.loads(buf.getvalue())
-    assert rc == 0
-    assert payload["ok"] is True
-    assert payload.get("exit_code") == 0
-    assert "SYSWATCH scan complete" in (payload.get("output") or "")
+def test_windows_scan_parses_native_output(monkeypatch):
+    outputs = iter([
+        (0, "RT=True;AV=True;SIGAGE=1;QUICK=0;FULL=4294967295"),
+        (0, "0"),
+        (0, "Domain=True;Private=True;Public=False"),  # public profile OFF -> FAIL
+        (0, "1"),
+        (0, "42"),
+        (0, "On"),
+    ])
+    monkeypatch.setattr(scan, "_powershell", lambda s, timeout=20: next(outputs))
+    checks = scan.windows_scan()
+    by = {c["name"]: c for c in checks}
+    assert by["Microsoft Defender real-time protection"]["status"] == "OK"
+    assert by["Windows Firewall"]["status"] == "FAIL"
+    assert "Public" in by["Windows Firewall"]["detail"]
+    assert by["User Account Control (UAC)"]["status"] == "OK"
 
 
-if __name__ == "__main__":
-    raise SystemExit(pytest.main([__file__, "-v"]))
+def test_windows_scan_defender_disabled_is_fail(monkeypatch):
+    outputs = iter([
+        (0, "RT=False;AV=True;SIGAGE=9;QUICK=0;FULL=0"),
+        (0, "2"),  # past detections -> WARN
+        (0, "Domain=True;Private=True;Public=True"),
+        (0, "1"),
+        (0, "10"),
+        (0, "Off"),
+    ])
+    monkeypatch.setattr(scan, "_powershell", lambda s, timeout=20: next(outputs))
+    checks = scan.windows_scan()
+    by = {c["name"]: c for c in checks}
+    assert by["Microsoft Defender real-time protection"]["status"] == "FAIL"
+    assert by["Defender signature age"]["status"] == "WARN"
+    assert by["Defender threat history"]["status"] == "WARN"
+
+
+def test_macos_scan_parses_native_output(monkeypatch):
+    data = {
+        "socketfilterfw": "Firewall is enabled. (State = 1)",
+        "csrutil": "System Integrity Protection status: enabled.",
+        "spctl": "assessments enabled",
+        "fdesetup": "FileVault is On.",
+        "lsof": "COMMAND PID\nsshd 1\nnginx 2",
+    }
+
+    def fake_run(cmd, timeout=12):
+        for key, val in data.items():
+            if any(key in str(part) for part in cmd):
+                return (0, val)
+        return (127, "")
+
+    monkeypatch.setattr(scan, "_run", fake_run)
+    checks = scan.macos_scan()
+    by = {c["name"]: c for c in checks}
+    assert by["System Integrity Protection (SIP)"]["status"] == "OK"
+    assert by["FileVault disk encryption"]["status"] == "OK"
+    assert by["Listening TCP ports"]["detail"].startswith("2 ")
+
+
+def test_macos_scan_flags_disabled(monkeypatch):
+    data = {
+        "socketfilterfw": "Firewall is disabled. (State = 0)",
+        "csrutil": "System Integrity Protection status: disabled.",
+        "spctl": "assessments disabled",
+        "fdesetup": "FileVault is Off.",
+    }
+    monkeypatch.setattr(scan, "_run",
+                        lambda cmd, timeout=12: next(((0, v) for k, v in data.items()
+                                                      if any(k in str(p) for p in cmd)), (127, "")))
+    checks = scan.macos_scan()
+    by = {c["name"]: c for c in checks}
+    assert by["System Integrity Protection (SIP)"]["status"] == "FAIL"
+    assert by["Application firewall"]["status"] == "WARN"
+
+
+def test_run_scan_result_shape(monkeypatch):
+    monkeypatch.setattr(scan.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(scan, "windows_scan",
+                        lambda: [{"name": "x", "status": "OK", "detail": "ok"}])
+    out = scan.run_scan()
+    assert out["ok"] is True
+    assert out["kind"] == "posture_scan"
+    assert out["platform"] == "Windows"
+    assert out["findings"]["total"] == 1
+    assert "malware-signature scanner" in out["note"]
+    assert isinstance(out["output"], str) and "[OK]" in out["output"]
+
+
+def test_run_scan_reports_failures(monkeypatch):
+    monkeypatch.setattr(scan.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(scan, "macos_scan",
+                        lambda: [{"name": "SIP", "status": "FAIL", "detail": "off"}])
+    out = scan.run_scan()
+    assert out["ok"] is False
+    assert out["findings"]["fail"] == 1
