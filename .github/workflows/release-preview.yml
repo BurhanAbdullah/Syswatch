@@ -138,6 +138,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write      # for build-provenance attestation (free, verifiable with `gh attestation verify`)
+      attestations: write
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -150,6 +152,17 @@ jobs:
           mkdir -p assets
           find dl -type f -exec cp {} assets/ \;
           ( cd assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt )
+      - name: Attest build provenance for the installers
+        # Cryptographic proof these binaries were built by this repo's CI from
+        # this commit. Not a code-signing cert (does not change SmartScreen),
+        # but anyone can verify authenticity with:
+        #   gh attestation verify <file> --repo BurhanAbdullah/Syswatch
+        uses: actions/attest-build-provenance@00014ed6ed5efc5b1ab7f7f34a39eb55d41aa4f8 # v3.1.0
+        with:
+          subject-path: |
+            assets/SYSWATCH-Setup-x64.exe
+            assets/SYSWATCH-macOS-arm64.pkg
+            assets/syswatch_*.deb
       - name: Publish pre-release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
