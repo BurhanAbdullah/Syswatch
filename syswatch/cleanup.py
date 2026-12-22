@@ -57,12 +57,14 @@ def _temp_roots():
     else:
         tmpdir = tempfile.gettempdir()  # honours TMPDIR (macOS per-user /var/folders/.../T)
         raw.append(("System temp", tmpdir))
+        # These standard temp directories are the targets we clean, not paths we
+        # write to insecurely, so bandit's hardcoded-/tmp warning does not apply.
         if system == "darwin":
-            raw.append(("/tmp", "/tmp"))
-            raw.append(("/var/tmp", "/var/tmp"))
+            raw.append(("/tmp", "/tmp"))          # nosec B108
+            raw.append(("/var/tmp", "/var/tmp"))  # nosec B108
         else:  # linux + servers
-            raw.append(("/tmp", "/tmp"))
-            raw.append(("/var/tmp", "/var/tmp"))
+            raw.append(("/tmp", "/tmp"))          # nosec B108
+            raw.append(("/var/tmp", "/var/tmp"))  # nosec B108
 
     roots, seen = [], set()
     for label, path in raw:
