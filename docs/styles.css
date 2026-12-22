@@ -277,3 +277,10 @@ footer{margin-top:110px;border-top:1px solid var(--line);background:rgba(5,8,19,
 .links .github:hover{background:var(--grad);color:#04140d!important;filter:brightness(1.08)}
 .brand img{filter:drop-shadow(0 0 10px rgba(52,224,161,.4))}
 code{border-radius:3px}
+
+/* Clickable hero -> live demo */
+a.shot{display:block;cursor:pointer;text-decoration:none}
+a.shot:hover{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy),0 0 54px rgba(52,224,161,.22),0 40px 90px -30px rgba(0,0,0,.85)}
+.shot .chrome{display:flex;align-items:center;gap:7px}
+.shot .shot-cta{margin-left:auto;color:var(--cy);font-style:normal;font-size:11px;font-family:var(--mono);letter-spacing:.5px;white-space:nowrap}
+@media(max-width:560px){.shot .shot-cta{display:none}}
