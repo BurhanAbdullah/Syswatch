@@ -31,6 +31,11 @@ def app_version():
             continue
     env_version = os.environ.get('SYSWATCH_VERSION')
     return env_version.strip() if env_version else 'development build'
+sys.path.insert(0, str(ROOT / 'syswatch'))
+try:
+    import cleanup as temp_cleanup
+except Exception:
+    temp_cleanup = None
 AGENT = ROOT / 'syswatch' / 'agent'
 sys.path.insert(0, str(AGENT))
 try:
@@ -606,6 +611,10 @@ class Handler(BaseHTTPRequestHandler):
             self.security_headers()
             self.end_headers()
             return
+        if path == '/api/cleanup/scan':
+            if temp_cleanup is None:
+                return self.send_json({'ok': False, 'error': 'cleanup unavailable'}, 503)
+            return self.send_json(temp_cleanup.scan())
         if path in ('/', '/index.html'):
             return self.serve(WEB / 'index.html', 'text/html; charset=utf-8')
         if path == '/manifest.webmanifest':
@@ -647,8 +656,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({'ok': False, 'error': 'invalid Content-Length'}, 400)
         if declared > MAX_POST_BODY_BYTES:
             return self.send_json({'ok': False, 'error': 'request body too large'}, 413)
-        if urlparse(self.path).path == '/api/scan':
+        route = urlparse(self.path).path
+        if route == '/api/scan':
             return self.send_json(run_scan())
+        if route == '/api/cleanup/run':
+            if temp_cleanup is None:
+                return self.send_json({'ok': False, 'error': 'cleanup unavailable'}, 503)
+            raw = self.rfile.read(declared) if declared > 0 else b''
+            try:
+                data = json.loads(raw or b'{}')
+            except (ValueError, UnicodeDecodeError):
+                return self.send_json({'ok': False, 'error': 'invalid JSON body'}, 400)
+            # Deletion is gated on an explicit confirmation the dashboard only
+            # sends after the user approves it in a dialog.
+            if not isinstance(data, dict) or data.get('confirm') is not True:
+                return self.send_json({'ok': False, 'error': 'confirmation required'}, 400)
+            return self.send_json(temp_cleanup.clean(confirm=True))
         self.send_error(404)
 
     def log_message(self, fmt, *args):
