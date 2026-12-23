@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+PackageIdentifier: BurhanAbdullah.SYSWATCH
+PackageVersion: 0.9.6
+InstallerLocale: en-US
+InstallerType: inno
+Scope: machine
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+UpgradeBehavior: install
+AppsAndFeaturesEntries:
+- DisplayName: SYSWATCH
+  Publisher: SYSWATCH project
+  ProductCode: '{7C0F5A1E-5B7B-4E8E-9C6B-3B1F2A7D9E41}_is1'
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/BurhanAbdullah/Syswatch/releases/download/v0.9.6-preview/SYSWATCH-Setup-x64.exe
+  InstallerSha256: 7317CB235D4047CE06181233D393F7F59CE3C457D25080109A858AE7E16AF525
+ManifestType: installer
+ManifestVersion: 1.6.0

@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: BurhanAbdullah.SYSWATCH
+PackageVersion: 0.9.6
+PackageLocale: en-US
+Publisher: SYSWATCH project
+PublisherUrl: https://github.com/BurhanAbdullah/Syswatch
+PublisherSupportUrl: https://github.com/BurhanAbdullah/Syswatch/issues
+PackageName: SYSWATCH
+PackageUrl: https://burhanabdullah.github.io/Syswatch/
+License: MIT
+LicenseUrl: https://github.com/BurhanAbdullah/Syswatch/blob/main/LICENSE
+ShortDescription: A local-first host security monitor with a live dashboard that runs entirely on your own machine.
+Description: >-
+  SYSWATCH is an open-source, local-first host security monitor for Windows,
+  macOS and Linux. It watches the machine it runs on - processes, network
+  connections, open ports and file activity - correlates related signals into
+  possible attack chains, and shows everything in a live dashboard served only
+  on the local loopback interface. It runs entirely on the user's device with
+  no cloud account and no outbound telemetry.
+Moniker: syswatch
+Tags:
+- security
+- monitoring
+- endpoint
+- network
+- dashboard
+- local-first
+- privacy
+- open-source
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

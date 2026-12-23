@@ -1,0 +1,50 @@
+name: Submit to winget
+
+# Publishes each GitHub release to the Windows Package Manager (winget) so users
+# can install with `winget install BurhanAbdullah.SYSWATCH` and avoid the
+# SmartScreen "unknown publisher" download prompt (winget runs the installer
+# through its own trusted process). winget does not require code signing.
+#
+# DORMANT UNTIL CONFIGURED. The job is skipped unless the repository variable
+# WINGET_PUBLISH is "true". To enable:
+#   1. Create a classic Personal Access Token with the `public_repo` scope.
+#   2. Add it as the repository secret WINGET_TOKEN.
+#   3. Set the repository variable WINGET_PUBLISH to "true".
+# The action forks microsoft/winget-pkgs and opens the PR automatically; the
+# first submission of a new package goes through winget-pkgs moderation.
+
+on:
+  release:
+    types: [released, prereleased]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to submit (e.g. v0.9.6-preview)
+        required: true
+
+jobs:
+  winget:
+    if: ${{ vars.WINGET_PUBLISH == 'true' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Resolve clean package version from the tag
+        id: ver
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="${{ inputs.tag }}"
+          else
+            tag="${{ github.event.release.tag_name }}"
+          fi
+          # v0.9.6-preview -> 0.9.6
+          ver="${tag#v}"; ver="${ver%-preview}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+      - name: Submit package to winget-pkgs
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: BurhanAbdullah.SYSWATCH
+          version: ${{ steps.ver.outputs.version }}
+          release-tag: ${{ steps.ver.outputs.tag }}
+          installers-regex: 'SYSWATCH-Setup-x64\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
