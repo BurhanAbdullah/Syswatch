@@ -284,7 +284,7 @@ def test_stable_release_requires_vendor_signed_manifest_secret_and_key():
 
 def test_preview_builds_have_ephemeral_manifests_for_production_service_gate():
     preview = (WORKFLOWS / "release-preview.yml").read_text(encoding="utf-8")
-    assert preview.count("Create ephemeral signed integrity manifest for preview") == 1
+    assert preview.count("Create ephemeral signed integrity manifest for preview") == 2
     assert "python hardening/gen_manifest.py keygen" in preview
     assert "python hardening/gen_manifest.py build --build-id" in preview
 
