@@ -21,6 +21,12 @@ git archive --format=tar --prefix=syswatch/ "$SOURCE_REF" \
   LICENSE README.md syswatch web bin packaging/linux scripts/linux_crypto.sh \
   | tar -x -C "$ROOT/opt/syswatch" --strip-components=1
 
+# The manifest generator may provision the build-specific public key in
+# verify.py (ephemeral in tests/previews, vendor key in stable releases). Keep
+# the verifier shipped in the package byte-for-byte aligned with the manifest.
+install -m 0644 "$REPO/syswatch/integrity/verify.py" \
+  "$ROOT/opt/syswatch/syswatch/integrity/verify.py"
+
 # Generated release evidence is intentionally untracked and therefore cannot
 # be obtained from git archive. Require the signed manifest explicitly.
 for file in manifest.json manifest.sig; do
