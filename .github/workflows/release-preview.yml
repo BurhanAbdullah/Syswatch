@@ -111,6 +111,11 @@ jobs:
           python -m pip install --disable-pip-version-check -r requirements-macos-build.txt
           python -m pip install --disable-pip-version-check --require-hashes -r requirements-crypto.txt
           python -m pip install --disable-pip-version-check pip-audit==2.10.1
+      - name: Create ephemeral signed integrity manifest for preview
+        run: |
+          set -euo pipefail
+          python hardening/gen_manifest.py keygen
+          python hardening/gen_manifest.py build --build-id "preview-$GITHUB_SHA"
       - name: Build macOS package (signed/notarized only if Apple secrets exist)
         env:
           APPLE_APP_CERT_P12_BASE64: ${{ secrets.APPLE_APP_CERT_P12_BASE64 }}

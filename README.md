@@ -280,4 +280,8 @@ SYSWATCH is an active security engineering project moving toward its first evide
 
 ## License
 
-See [`LICENSE`](LICENSE).
+SYSWATCH 1.0.0 and later versions expressly distributed under the root
+LICENSE use the Business Source License 1.1 (source-available, not OSI-approved
+open source). Earlier versions distributed before the transition retain their
+original MIT terms; see LICENSE-MIT. The BSL terms and commercial-use grant are
+described in commercial/README.md.

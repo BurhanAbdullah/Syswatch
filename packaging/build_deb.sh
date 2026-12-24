@@ -3,6 +3,7 @@ set -euo pipefail
 
 VERSION="${1:?version required, e.g. 1.0.0}"
 SOURCE_REF="${2:-HEAD}"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 
 SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$SOURCE_REF")"
@@ -12,7 +13,24 @@ trap 'rm -rf "$ROOT"' EXIT
 mkdir -p "$ROOT/DEBIAN" "$ROOT/opt/syswatch" "$ROOT/usr/local/bin"
 chmod 0755 "$ROOT/DEBIAN" "$ROOT/opt/syswatch" "$ROOT/usr/local/bin"
 
-git archive --format=tar --prefix=syswatch/ "$SOURCE_REF" | tar -x -C "$ROOT/opt/syswatch" --strip-components=1
+# Package only runtime and operator-facing files. Do not include repository
+# metadata, tests, research, local results or unrelated development material.
+# The source remains publicly available under the versioned licence; this
+# allowlist is packaging hygiene, not a claim that GitHub source is hidden.
+git archive --format=tar --prefix=syswatch/ "$SOURCE_REF" \
+  LICENSE README.md syswatch web bin packaging/linux scripts/linux_crypto.sh \
+  | tar -x -C "$ROOT/opt/syswatch" --strip-components=1
+
+# Generated release evidence is intentionally untracked and therefore cannot
+# be obtained from git archive. Require the signed manifest explicitly.
+for file in manifest.json manifest.sig; do
+  source_file="$REPO/syswatch/integrity/$file"
+  test -s "$source_file" || { echo "Missing signed integrity artifact: $source_file" >&2; exit 1; }
+  install -m 0644 "$source_file" "$ROOT/opt/syswatch/syswatch/integrity/$file"
+done
+
+# Ensure recipients receive the exact licence governing this distribution.
+install -D -m 0644 "$ROOT/opt/syswatch/LICENSE" "$ROOT/usr/share/doc/syswatch/copyright"
 printf '%s\n' "$VERSION" > "$ROOT/opt/syswatch/VERSION"
 
 # Normalize the archive's directory permissions so the installed package is
@@ -56,6 +74,7 @@ User=syswatch
 Group=syswatch
 WorkingDirectory=/opt/syswatch
 Environment=SYSWATCH_STATE_DIR=/var/lib/syswatch
+Environment=SYSWATCH_REQUIRE_INTEGRITY=1
 ExecStart=/usr/bin/python3 /opt/syswatch/syswatch/api/server.py
 Restart=on-failure
 RestartSec=3

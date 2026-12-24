@@ -206,7 +206,17 @@ case "${1:-help}" in
       echo "SYSWATCH: uninstall requires sudo." >&2
       exit 1
     fi
+    if command -v dpkg-query >/dev/null 2>&1 \
+      && [[ "$(dpkg-query -W -f='${db:Status-Status}' syswatch 2>/dev/null || true)" == "installed" ]]; then
+      echo "SYSWATCH is managed by dpkg. Use: sudo apt remove syswatch" >&2
+      echo "Use apt purge only when you intentionally want to remove package-managed files." >&2
+      exit 2
+    fi
     shift
+    if [[ ! -x "$ROOT/uninstall.sh" ]]; then
+      echo "SYSWATCH uninstall helper is missing; refusing to remove files manually." >&2
+      exit 1
+    fi
     exec "$ROOT/uninstall.sh" "$@"
     ;;
   help|-h|--help)

@@ -5,7 +5,6 @@ from PyInstaller.utils.hooks import collect_all
 
 block_cipher = None
 ROOT = Path(SPEC).resolve().parents[1]
-
 # Native window (pywebview): bundle its web assets, DLLs and submodules.
 webview_datas, webview_bins, webview_hidden = collect_all("webview")
 
@@ -18,7 +17,7 @@ a = Analysis(
         str(ROOT / "syswatch" / "integrity"),
     ],
     binaries=webview_bins,
-    datas=[(str(ROOT / "web"), "web")] + webview_datas,
+    datas=[(str(ROOT / "web"), "web"), (str(ROOT / "LICENSE"), ".")] + webview_datas,
     hiddenimports=webview_hidden + [
         "syswatch.desktop.window",
         "syswatch.platform_windows",

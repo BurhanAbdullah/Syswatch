@@ -16,7 +16,7 @@ Implementation and release approval are separate. Building a package does not ap
 |---|---|---|
 | Linux amd64 | `syswatch_<v>_amd64.deb` | existing release workflow |
 | Windows x64 | `SYSWATCH-Setup-x64.exe`, `SYSWATCH-Windows-x64.zip` | lifecycle green; **Authenticode signing** |
-| macOS arm64 | `SYSWATCH-macOS-arm64.pkg` | lifecycle green; **Developer ID Installer signing + notarization + stapling** |
+| macOS arm64 | `SYSWATCH-macOS-arm64.pkg` | stable release workflow runs the full install/upgrade/uninstall lifecycle; **Developer ID signing + notarization + stapling** |
 | macOS x86_64 (experimental) | `SYSWATCH-macOS-x86_64.pkg` | Source-built provider; lifecycle green on `macos-15-intel`; requires macOS 15+; same signing gates. Pin the build tooling before promoting it |
 
 For every artifact:
@@ -38,6 +38,8 @@ CI already contains the signing steps. They activate only when these repository 
 Without the secrets, builds print `UNSIGNED` and record `signed: false` in `build-manifest.json`, and the verification job raises a warning. These signing paths have **not been executed yet** (no credentials). Expect to fix issues on their first real run, for example hardened-runtime entitlements for the embedded Python. Inno Setup's generated uninstaller (`unins000.exe`) is signed only once the installer script adds a `SignTool=` directive.
 
 - [ ] Windows: Authenticode certificate held in a protected CI secret/HSM; `signtool verify /pa /v` passes
+- [ ] Vendor integrity key: provision non-zero public key in `syswatch/integrity/verify.py`; store the 32-byte private seed as Actions secret `SYSWATCH_INTEGRITY_SEED_HEX`
+- [ ] Vendor licence key: run `python hardening/license_tool.py keygen` offline; commit only the non-secret public key in `syswatch/licensing/license.py`; retain `hardening/keys/license_signing.seed` offline
 - [ ] macOS: `productsign` with Developer ID Installer; `xcrun notarytool submit --wait` returns *Accepted*; `xcrun stapler staple`; `spctl -a -vv -t install` passes
 - [ ] If credentials are unavailable: publish nothing, or publish a **pre-release** labelled "UNSIGNED TEST BUILD" with the gate listed as open
 
