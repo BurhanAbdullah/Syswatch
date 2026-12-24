@@ -30,6 +30,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install --disable-pip-version-check pip-audit==2.10.1
+      - name: Create ephemeral signed integrity manifest for preview
+        run: |
+          set -euo pipefail
+          python hardening/gen_manifest.py keygen
+          python hardening/gen_manifest.py build --build-id "preview-$GITHUB_SHA"
       - name: Build Debian package
         run: |
           set -euo pipefail
