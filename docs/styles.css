@@ -83,6 +83,7 @@ pre code{background:none;border:0;padding:0;color:inherit}
 /* ---- Dashboard frame ---- */
 .shot{position:relative;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;background:var(--panel-solid);box-shadow:0 0 0 1px rgba(255,255,255,.02),0 0 70px rgba(34,227,255,.16),0 40px 90px -30px rgba(0,0,0,.7)}
 .shot img{display:block;width:100%;height:auto}
+.shot video{display:block;width:100%;height:auto;background:#000}
 .shot .chrome{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(5,8,19,.85);font:12px var(--mono);color:var(--dim)}
 .shot .chrome span{width:10px;height:10px;border-radius:50%;background:#26304f}
 .shot .chrome span:nth-child(1){background:#ff5d6c55}.shot .chrome span:nth-child(2){background:#ffc24d55}.shot .chrome span:nth-child(3){background:#3dffb055}
