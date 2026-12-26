@@ -37,6 +37,21 @@ def test_release_cannot_publish_before_all_artifact_gates():
     assert lifecycle < debian_attest < publish_job < publish
     assert windows_rebuild < windows_smoke < windows_attest < publish_job < publish
     assert "needs: [package, windows-package, macos-package]" in text
+    assert "name: Require production Authenticode credentials" in text
+    assert "SYSWATCH_SIGN_PFX_BASE64 is required for stable releases" in text
+    assert "SYSWATCH_SIGN_PFX_PASSWORD is required for stable releases" in text
+    assert "name: Require production Apple signing and notarization credentials" in text
+    for secret in (
+        "APPLE_APP_CERT_P12_BASE64",
+        "APPLE_INSTALLER_CERT_P12_BASE64",
+        "APPLE_CERT_PASSWORD",
+        "APPLE_APP_IDENTITY",
+        "APPLE_INSTALLER_IDENTITY",
+        "APPLE_ID",
+        "APPLE_TEAM_ID",
+        "APPLE_APP_PASSWORD",
+    ):
+        assert f"{secret} is required for stable macOS releases" in text
     macos_lifecycle = text.index("sudo bash tests/macos/lifecycle.sh")
     macos_attest = text.index("name: Attest macOS package provenance")
     assert macos_lifecycle < macos_attest < publish_job
