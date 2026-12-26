@@ -38,6 +38,17 @@ Please open an issue if you discover:
 - detection improvements
 - performance issues
 
+## Licensing and contribution rights
+
+SYSWATCH versions expressly distributed under the root LICENSE from 1.0.0 use
+the Business Source License 1.1. Before accepting external contributions into
+those releases, the project must publish and obtain an appropriate Contributor
+License Agreement (CLA) reviewed for the intended relicensing model. A DCO
+sign-off alone does not grant the project copyright ownership or all rights
+needed for relicensing. Until the CLA process is approved and published,
+external code contributions should not be merged into BSL-licensed releases.
+Issue reports and non-code feedback remain welcome.
+
 ## Pull Requests
 
 Pull requests should include:

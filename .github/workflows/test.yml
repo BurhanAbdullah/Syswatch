@@ -79,6 +79,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Generate an ephemeral integrity key and signed test manifest
+        run: |
+          set -euo pipefail
+          python3 hardening/gen_manifest.py keygen
+          python3 hardening/gen_manifest.py build --build-id "ci-$GITHUB_SHA"
       - name: Build deterministic test package
         run: sudo bash packaging/build_deb.sh 0.0.0 HEAD
       - name: Verify package lifecycle

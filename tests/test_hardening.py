@@ -145,3 +145,45 @@ def test_integrity_manifest_signs_and_detects_tamper(tmp_path):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+
+def test_release_startup_refuses_unconfigured_integrity(monkeypatch, tmp_path):
+    import startup
+    class Result:
+        status = "unconfigured"
+        detail = "no signed manifest"
+        mismatches = []
+        def to_dict(self):
+            return {"status": self.status}
+    monkeypatch.setattr(startup._verify, "verify", lambda _root=None: Result())
+    monkeypatch.setattr(startup._license, "current_license", lambda refresh=False: lic.community_license())
+    monkeypatch.setenv("SYSWATCH_REQUIRE_INTEGRITY", "1")
+    monkeypatch.setenv("SYSWATCH_ALLOW_TAMPER", "1")
+    with pytest.raises(SystemExit) as exc:
+        startup.run_startup_checks(tmp_path)
+    assert exc.value.code == 3
+
+
+def test_development_startup_can_run_without_manifest(monkeypatch, tmp_path):
+    import startup
+    class Result:
+        status = "unconfigured"
+        detail = "development checkout"
+        mismatches = []
+        def to_dict(self):
+            return {"status": self.status}
+    monkeypatch.setattr(startup._verify, "verify", lambda _root=None: Result())
+    monkeypatch.setattr(startup._license, "current_license", lambda refresh=False: lic.community_license())
+    monkeypatch.delenv("SYSWATCH_REQUIRE_INTEGRITY", raising=False)
+    monkeypatch.delenv("SYSWATCH_ALLOW_TAMPER", raising=False)
+    result = startup.run_startup_checks(tmp_path)
+    assert result["integrity"]["status"] == "unconfigured"
+
+
+def test_manifest_includes_extensionless_cli_launcher(tmp_path):
+    (tmp_path / "bin").mkdir()
+    launcher = tmp_path / "bin" / "syswatch"
+    launcher.write_text("#!/usr/bin/env bash\necho safe\n", encoding="utf-8")
+    manifest = man.build_manifest(tmp_path)
+    assert "bin/syswatch" in manifest["files"]

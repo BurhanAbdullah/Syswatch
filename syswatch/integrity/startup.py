@@ -1,19 +1,10 @@
 #!/usr/bin/env python3
-"""Startup hardening checks for the SYSWATCH service.
+"""Startup integrity and licence checks for SYSWATCH.
 
-Runs integrity verification and license loading once, prints a clear banner,
-and decides whether the service may continue.
-
-Policy, stated plainly:
-
-* Integrity "ok" or "unconfigured" (a development build with no manifest):
-  continue.
-* Integrity "tampered": a protected file changed after it was signed. This is
-  serious for a security tool, so the service refuses to start unless the
-  operator sets SYSWATCH_ALLOW_TAMPER=1 to override deliberately.
-* License: informational at startup. Paid features check the license when
-  they run. A missing or expired license never blocks the service, it just
-  keeps Pro features off.
+Development checkouts may run without a signed manifest. Release services set
+SYSWATCH_REQUIRE_INTEGRITY=1 and must never start without a valid signed
+manifest. The explicit tamper override is development-only and cannot bypass
+the production release gate.
 """
 from __future__ import annotations
 
@@ -30,6 +21,7 @@ import license as _license  # type: ignore
 
 
 def run_startup_checks(root: Path | None = None) -> dict:
+    require_integrity = os.environ.get("SYSWATCH_REQUIRE_INTEGRITY") == "1"
     integrity = _verify.verify(root)
     lic = _license.current_license(refresh=True)
 
@@ -41,15 +33,15 @@ def run_startup_checks(root: Path | None = None) -> dict:
     print("[SYSWATCH] license: edition=%s valid=%s (%s)" % (
         lic.edition, lic.valid, lic.reason))
 
+    if require_integrity and integrity.status != "ok":
+        print("[SYSWATCH] REFUSING TO START: this release requires a valid signed integrity manifest.")
+        raise SystemExit(3)
+
     if integrity.status in ("tampered", "error"):
-        if os.environ.get("SYSWATCH_ALLOW_TAMPER") == "1":
-            print("[SYSWATCH] WARNING: integrity check failed but "
-                  "SYSWATCH_ALLOW_TAMPER=1 is set, continuing anyway.")
+        if not require_integrity and os.environ.get("SYSWATCH_ALLOW_TAMPER") == "1":
+            print("[SYSWATCH] WARNING: integrity check failed but the development override is set.")
         else:
-            print("[SYSWATCH] REFUSING TO START: shipped files failed their "
-                  "integrity check. The scan engine cannot be trusted.")
-            print("[SYSWATCH] If this change was intentional, rebuild the "
-                  "signed manifest, or set SYSWATCH_ALLOW_TAMPER=1 to override.")
+            print("[SYSWATCH] REFUSING TO START: shipped files failed their integrity check.")
             raise SystemExit(3)
 
     return {"integrity": integrity.to_dict(), "license": lic.summary()}

@@ -216,6 +216,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Generate an ephemeral integrity key and signed test manifest
+        run: |
+          set -euo pipefail
+          python3 hardening/gen_manifest.py keygen
+          python3 hardening/gen_manifest.py build --build-id "platform-ci-$GITHUB_SHA"
       - name: Build Debian package
         run: |
           set -euo pipefail

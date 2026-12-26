@@ -8,6 +8,18 @@ for command in dpkg dpkg-deb systemctl curl python3 id stat getent journalctl; d
 version="$(dpkg-deb -f "$DEB" Version)"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 
+# The package must carry the active licence but must not ship repository-only
+# development material. Runtime Python/shell components remain source files
+# under the versioned source-available licence.
+package_files="$(dpkg-deb --contents "$DEB")"
+grep -Fq '/usr/share/doc/syswatch/copyright' <<<"$package_files"
+grep -Fq '/opt/syswatch/syswatch/integrity/manifest.json' <<<"$package_files"
+grep -Fq '/opt/syswatch/syswatch/integrity/manifest.sig' <<<"$package_files"
+if grep -Eq '/(\.github|tests|research|results|site|website)/' <<<"$package_files"; then
+  echo "Debian package contains repository-only development material" >&2
+  exit 1
+fi
+
 tmp=""
 cleanup() {
   dpkg --purge syswatch >/dev/null 2>&1 || true
@@ -89,6 +101,14 @@ grep -q '^ProtectSystem=strict$' /etc/systemd/system/syswatch.service
 grep -q '^StateDirectoryMode=0750$' /etc/systemd/system/syswatch.service
 
 wait_for_health /tmp/syswatch-health.json
+
+# A Debian-managed install must be removed through dpkg, not by deleting its
+# files behind the package manager's back.
+if /usr/local/bin/syswatch uninstall >/tmp/syswatch-uninstall.out 2>&1; then
+  echo "SYSWATCH CLI unexpectedly bypassed dpkg for package removal" >&2
+  exit 1
+fi
+grep -Fq 'sudo apt remove syswatch' /tmp/syswatch-uninstall.out
 
 tmp="$(mktemp -d)"
 mkdir -p "$tmp/root/DEBIAN"

@@ -4,7 +4,6 @@ from pathlib import Path
 
 ROOT = Path(SPEC).resolve().parents[2]
 VERSION_FILE = Path(os.environ["SYSWATCH_VERSION_FILE"])
-
 a = Analysis(
     [str(ROOT / "syswatch" / "macos_app.py")],
     pathex=[str(ROOT), str(ROOT / "syswatch" / "agent"), str(ROOT / "syswatch" / "licensing"),

@@ -6,13 +6,12 @@ from pathlib import Path
 
 ROOT = Path(SPEC).resolve().parents[2]
 VERSION_FILE = Path(os.environ["SYSWATCH_VERSION_FILE"])
-
 a = Analysis(
     [str(ROOT / "syswatch" / "windows_app.py")],
     pathex=[str(ROOT), str(ROOT / "syswatch" / "agent"), str(ROOT / "syswatch" / "licensing"),
             str(ROOT / "syswatch" / "integrity")],
     binaries=[],
-    datas=[(str(ROOT / "web"), "web"), (str(VERSION_FILE), ".")],
+    datas=[(str(ROOT / "web"), "web"), (str(VERSION_FILE), "."), (str(ROOT / "LICENSE"), ".")],
     hiddenimports=[
         "syswatch.platform_windows", "syswatch.platform_runtime", "syswatch.windows_service",
         "syswatch.api.server", "syswatch.security", "syswatch.security.cli", "syswatch.security.keystore",

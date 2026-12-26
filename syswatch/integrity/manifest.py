@@ -30,8 +30,9 @@ MANIFEST_VERSION = 1
 # Extensions and directories whose contents are security-relevant and should
 # not change after packaging. Tuned to the SYSWATCH layout.
 PROTECTED_SUFFIXES = (".sh", ".py")
-PROTECTED_DIRS = ("syswatch/core", "syswatch/modules", "syswatch/agent",
-                  "syswatch/api", "syswatch/agents", "bin")
+# The Linux source distribution ships the complete syswatch runtime tree.
+# Hash every Python and shell file under it, plus the command launchers.
+PROTECTED_DIRS = ("syswatch", "bin")
 
 # Files that are expected to differ per install or are generated, so they are
 # never part of the signed set.
@@ -48,7 +49,7 @@ def iter_protected_files(root: Path) -> Iterable[Path]:
                 continue
             if path.name in EXCLUDE_NAMES:
                 continue
-            if path.suffix in PROTECTED_SUFFIXES or path.parent.name in ("core", "modules"):
+            if path.suffix in PROTECTED_SUFFIXES or path.parent.name in ("core", "modules", "bin"):
                 yield path
 
 

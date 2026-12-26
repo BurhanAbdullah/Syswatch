@@ -65,11 +65,19 @@ def cmd_keygen(args: argparse.Namespace) -> int:
 
 
 def _resolve_seed(args: argparse.Namespace) -> bytes:
-    if args.seed_hex:
-        return bytes.fromhex(args.seed_hex.strip())
-    if SEED_FILE.exists():
-        return bytes.fromhex(SEED_FILE.read_text(encoding="utf-8").strip())
-    raise SystemExit("No integrity seed. Run 'keygen' or pass --seed-hex.")
+    raw = args.seed_hex or os.environ.get("SYSWATCH_INTEGRITY_SEED_HEX", "")
+    if raw:
+        try:
+            seed = bytes.fromhex(raw.strip())
+        except ValueError as exc:
+            raise SystemExit("SYSWATCH integrity seed must be 64 hexadecimal characters.") from exc
+    elif SEED_FILE.exists():
+        seed = bytes.fromhex(SEED_FILE.read_text(encoding="utf-8").strip())
+    else:
+        raise SystemExit("No integrity seed. Configure SYSWATCH_INTEGRITY_SEED_HEX or run 'keygen'.")
+    if len(seed) != 32:
+        raise SystemExit("SYSWATCH integrity seed must decode to exactly 32 bytes.")
+    return seed
 
 
 def cmd_build(args: argparse.Namespace) -> int:
