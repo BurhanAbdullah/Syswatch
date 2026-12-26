@@ -41,6 +41,7 @@ def test_release_cannot_publish_before_all_artifact_gates():
     assert "SYSWATCH_SIGN_PFX_BASE64 is required for stable releases" in text
     assert "SYSWATCH_SIGN_PFX_PASSWORD is required for stable releases" in text
     assert "name: Require production Apple signing and notarization credentials" in text
+    assert '${name} is required for stable macOS releases' in text
     for secret in (
         "APPLE_APP_CERT_P12_BASE64",
         "APPLE_INSTALLER_CERT_P12_BASE64",
@@ -51,7 +52,7 @@ def test_release_cannot_publish_before_all_artifact_gates():
         "APPLE_TEAM_ID",
         "APPLE_APP_PASSWORD",
     ):
-        assert f"{secret} is required for stable macOS releases" in text
+        assert f"{secret}: ${{ secrets.{secret} }}" in text
     macos_lifecycle = text.index("sudo bash tests/macos/lifecycle.sh")
     macos_attest = text.index("name: Attest macOS package provenance")
     assert macos_lifecycle < macos_attest < publish_job
