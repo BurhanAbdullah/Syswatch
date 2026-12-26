@@ -52,7 +52,7 @@ def test_release_cannot_publish_before_all_artifact_gates():
         "APPLE_TEAM_ID",
         "APPLE_APP_PASSWORD",
     ):
-        assert f"{secret}: ${{ secrets.{secret} }}" in text
+        assert f"{secret}: ${{{{ secrets.{secret} }}}}" in text
     macos_lifecycle = text.index("sudo bash tests/macos/lifecycle.sh")
     macos_attest = text.index("name: Attest macOS package provenance")
     assert macos_lifecycle < macos_attest < publish_job
