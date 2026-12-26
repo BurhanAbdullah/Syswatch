@@ -236,6 +236,14 @@ jobs:
           $secondHash = (Get-FileHash $second -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($firstHash -ne $secondHash) { throw "Windows release executable rebuild is not reproducible: $firstHash != $secondHash" }
           "Reproducible Windows release executable SHA256: $secondHash"
+      - name: Require production Authenticode credentials
+        shell: pwsh
+        env:
+          SYSWATCH_SIGN_PFX_BASE64: ${{ secrets.SYSWATCH_SIGN_PFX_BASE64 }}
+          SYSWATCH_SIGN_PFX_PASSWORD: ${{ secrets.SYSWATCH_SIGN_PFX_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SYSWATCH_SIGN_PFX_BASE64)) { throw 'SYSWATCH_SIGN_PFX_BASE64 is required for stable releases' }
+          if ([string]::IsNullOrWhiteSpace($env:SYSWATCH_SIGN_PFX_PASSWORD)) { throw 'SYSWATCH_SIGN_PFX_PASSWORD is required for stable releases' }
       - name: Authenticode-sign and verify the Windows executable
         shell: pwsh
         env:
@@ -362,6 +370,22 @@ jobs:
           test -s MACOS-CRYPTO-SBOM.cdx.json
           test -s MACOS-RELEASE-AUDIT-SBOM.cdx.json
           test -s MACOS-RELEASE-TEST-SBOM.cdx.json
+      - name: Require production Apple signing and notarization credentials
+        shell: bash
+        env:
+          APPLE_APP_CERT_P12_BASE64: ${{ secrets.APPLE_APP_CERT_P12_BASE64 }}
+          APPLE_INSTALLER_CERT_P12_BASE64: ${{ secrets.APPLE_INSTALLER_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_APP_IDENTITY: ${{ secrets.APPLE_APP_IDENTITY }}
+          APPLE_INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in APPLE_APP_CERT_P12_BASE64 APPLE_INSTALLER_CERT_P12_BASE64 APPLE_CERT_PASSWORD APPLE_APP_IDENTITY APPLE_INSTALLER_IDENTITY APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then echo "${name} is required for stable macOS releases" >&2; exit 1; fi
+          done
       - name: Build signed and notarized macOS release package
         env:
           APPLE_APP_CERT_P12_BASE64: ${{ secrets.APPLE_APP_CERT_P12_BASE64 }}
